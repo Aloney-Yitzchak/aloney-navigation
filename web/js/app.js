@@ -4,7 +4,7 @@
  * Positions come from the browser (navigator.geolocation), the heading from the compass
  * (deviceorientation events: iPhone asks permission on a tap, Android does not).
  * Add ?to=<room number> to the address to open the page with a room already chosen
- * (for QR codes), and ?sim=1 to set "your position" by tapping the map (for testing
+ * (for QR codes), ?view=satellite to open on the satellite photos, and ?sim=1 to set "your position" by tapping the map (for testing
  * at a desk).
  *
  * Written with Claude (AI).
@@ -25,7 +25,7 @@ const ui = {
   q: $('q'), clear: $('clear'), results: $('results'), banner: $('banner'), locate: $('locate'),
   sheet: $('sheet'), destName: $('dest-name'), destSub: $('dest-sub'), close: $('close'),
   guide: $('guide'), arrow: $('arrow'), instruction: $('instruction'), left: $('left'),
-  start: $('start'), compass: $('compass'), share: $('share'),
+  start: $('start'), compass: $('compass'), share: $('share'), layers: $('layers'),
   arrived: $('arrived'), arrivedName: $('arrived-name'), arrivedOk: $('arrived-ok'),
 };
 
@@ -44,10 +44,47 @@ const smoother = new LocationSmoother();
 
 const map = L.map('map', { zoomControl: false, attributionControl: true })
   .setView(CAMPUS_CENTER, 17);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 20, maxNativeZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-}).addTo(map);
+// Two backgrounds, switched by the layers button: the street map (OpenStreetMap) and
+// satellite photos (Esri World Imagery, free with the credit line below). The choice is
+// remembered on the phone. Esri's photos are kept at zoom 18 and enlarged beyond it,
+// because some places have no sharper photos and would show an empty tile.
+const BASEMAPS = {
+  map: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 20, maxNativeZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }),
+  satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 20, maxNativeZoom: 18,
+    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+  }),
+};
+const BASEMAP_KEY = 'aloney-nav-basemap';
+let basemap = null;
+
+function setBasemap(name) {
+  if (!BASEMAPS[name]) name = 'map';
+  if (basemap) map.removeLayer(BASEMAPS[basemap]);
+  BASEMAPS[name].addTo(map);
+  basemap = name;
+  document.body.classList.toggle('satellite', name === 'satellite');
+  const toSatellite = name !== 'satellite';
+  ui.layers.setAttribute('aria-label', toSatellite ? 'תצלום לוויין' : 'מפה רגילה');
+  ui.layers.title = ui.layers.getAttribute('aria-label');
+  ui.layers.setAttribute('aria-pressed', String(!toSatellite));
+  if (pathsLine) pathsLine.setStyle(pathStyle());
+  try { localStorage.setItem(BASEMAP_KEY, name); } catch { /* private browsing */ }
+}
+
+// The campus paths: grey on the street map, white on the darker satellite photos.
+const pathStyle = () => (basemap === 'satellite'
+  ? { color: '#FFFFFF', weight: 3, opacity: 0.85 }
+  : { color: '#9E9E9E', weight: 3, opacity: 0.7 });
+let pathsLine = null;
+
+let savedBasemap = null;
+try { savedBasemap = localStorage.getItem(BASEMAP_KEY); } catch { /* private browsing */ }
+setBasemap(params.get('view') === 'satellite' ? 'satellite' : savedBasemap || 'map');
+ui.layers.addEventListener('click', () => setBasemap(basemap === 'satellite' ? 'map' : 'satellite'));
 map.on('dragstart', () => { follow = false; });
 
 const pathsLayer = L.layerGroup().addTo(map);
@@ -62,7 +99,7 @@ let meMarker = null;
 function drawCampus() {
   pathsLayer.clearLayers();
   const lines = graph.segments.map((s) => [[s.a.lat, s.a.lng], [s.b.lat, s.b.lng]]);
-  L.polyline(lines, { color: '#9E9E9E', weight: 3, opacity: 0.7, interactive: false }).addTo(pathsLayer);
+  pathsLine = L.polyline(lines, { ...pathStyle(), interactive: false }).addTo(pathsLayer);
   const bounds = L.latLngBounds(graph.segments.flatMap((s) => [[s.a.lat, s.a.lng], [s.b.lat, s.b.lng]]));
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] });
   drawRooms();
