@@ -17,37 +17,48 @@
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<div id="map" aria-label="מפת הכפר"></div>
+<div id="map" data-i18n-label="map" aria-label="מפת הכפר"></div>
 
 <header id="top">
   <div class="search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"/></svg>
-    <input id="q" type="search" placeholder="לאן הולכים? שם או מספר חדר" autocomplete="off" enterkeyhint="search">
-    <button id="clear" class="icon" hidden aria-label="ניקוי החיפוש" title="ניקוי החיפוש"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12Z"/></svg></button>
+    <input id="q" type="search" data-i18n-placeholder="search" placeholder="לאן הולכים? שם או מספר חדר" autocomplete="off" enterkeyhint="search">
+    <button id="clear" class="icon" hidden data-i18n-label="clear" aria-label="ניקוי החיפוש" title="ניקוי החיפוש"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12Z"/></svg></button>
   </div>
   <ul id="results" role="listbox" hidden></ul>
   <button id="sos" type="button" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v6c0 5 3.8 9.7 9 11 5.2-1.3 9-6 9-11V6l-9-4Zm-1 6h2v6h-2V8Zm0 8h2v2h-2v-2Z"/></svg>
-    אזעקה · למקלט
+    <span data-i18n="sos">אזעקה · למקלט</span>
   </button>
   <div id="banner" role="status" hidden></div>
 </header>
 
-<button id="orient" class="fab" aria-label="המפה מסתובבת לפי הכיוון שלי" title="המפה מסתובבת לפי הכיוון שלי" aria-pressed="false" hidden>
+<button id="orient" class="fab" data-i18n-label="orientOn" aria-label="המפה מסתובבת לפי הכיוון שלי" title="המפה מסתובבת לפי הכיוון שלי" aria-pressed="false" hidden>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 16 12h-8Z"/><path class="south" d="M8 12h8l-4 10Z"/></svg>
 </button>
 
-<button id="layers" class="fab" aria-label="תצלום לוויין" title="תצלום לוויין" aria-pressed="false">
+<button id="layers" class="fab" data-i18n-label="toSatellite" aria-label="תצלום לוויין" title="תצלום לוויין" aria-pressed="false">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 16.5-7.4-5.7L3 12l9 7 9-7-1.6-1.2-7.4 5.7ZM12 14l9-7-9-7-9 7 9 7Z" transform="translate(0 2)"/></svg>
 </button>
 
-<button id="locate" class="fab" aria-label="המיקום שלי" title="המיקום שלי">
+<!-- The language: a round button with the language's short name; tapping it opens the
+     phone's own list (a select laid over the button). -->
+<label id="lang" class="fab" data-i18n-label="language" aria-label="שפה" title="שפה">
+  <span id="lang-code" aria-hidden="true">עב</span>
+  <select id="lang-select" data-i18n-label="language" aria-label="שפה">
+    <option value="he">עברית</option>
+    <option value="en">English</option>
+    <option value="ru">Русский</option>
+  </select>
+</label>
+
+<button id="locate" class="fab" data-i18n-label="locate" aria-label="המיקום שלי" title="המיקום שלי">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm9 3h-2.1A7 7 0 0 0 13 5.1V3h-2v2.1A7 7 0 0 0 5.1 11H3v2h2.1a7 7 0 0 0 5.9 5.9V21h2v-2.1a7 7 0 0 0 5.9-5.9H21v-2Zm-9 6a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/></svg>
 </button>
 
 <section id="sheet" hidden>
   <!-- The small panel: the next step and a button that opens the panel again. -->
-  <button id="mini" aria-label="פתיחת החלון" title="פתיחת החלון">
+  <button id="mini" data-i18n-label="open" aria-label="פתיחת החלון" title="פתיחת החלון">
     <span id="mini-arrow" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 6 84 90 50 70 16 90Z"/></svg></span>
     <span id="mini-text"></span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 15.4 12 10.8l4.6 4.6L18 14l-6-6-6 6Z"/></svg>
@@ -58,7 +69,7 @@
       <div id="dest-sub" class="sub"></div>
       <div id="dest-info" class="sub" hidden></div>
     </div>
-    <button id="collapse" class="icon" aria-label="מזעור החלון, הניווט ממשיך" title="מזעור החלון, הניווט ממשיך"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6Z"/></svg></button>
+    <button id="collapse" class="icon" data-i18n-label="collapse" aria-label="מזעור החלון, הניווט ממשיך" title="מזעור החלון, הניווט ממשיך"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6Z"/></svg></button>
   </div>
 
   <img id="dest-photo" hidden alt="">
@@ -70,27 +81,27 @@
     <div>
       <div id="instruction" class="title"></div>
       <div id="left" class="sub"></div>
-      <div id="hint" class="sub" hidden>החץ מכוון לפי הצפון של המפה, כי המצפן של הטלפון לא פעיל.</div>
+      <div id="hint" class="sub" hidden data-i18n="hint">החץ מכוון לפי הצפון של המפה, כי המצפן של הטלפון לא פעיל.</div>
     </div>
   </div>
 
   <div class="actions">
-    <button id="start" class="primary">התחלת ניווט</button>
+    <button id="start" class="primary" data-i18n="start">התחלת ניווט</button>
     <button id="stop" class="danger" hidden>סיום ניווט</button>
-    <button id="compass" hidden>הפעלת מצפן</button>
-    <button id="share">שיתוף קישור</button>
+    <button id="compass" hidden data-i18n="compass">הפעלת מצפן</button>
+    <button id="share" data-i18n="share">שיתוף קישור</button>
   </div>
 </section>
 
 <dialog id="arrived">
-  <p class="title">הגעתם ליעד</p>
+  <p class="title" data-i18n="arrived">הגעתם ליעד</p>
   <p id="arrived-name" class="sub"></p>
-  <button id="arrived-ok" class="primary">סגירה</button>
+  <button id="arrived-ok" class="primary" data-i18n="close">סגירה</button>
 </dialog>
 <dialog id="alarm" aria-labelledby="alarm-title">
-  <p id="alarm-title" class="title">אזעקה: הולכים למקלט</p>
+  <p id="alarm-title" class="title" data-i18n="alarmTitle">אזעקה: הולכים למקלט</p>
   <div id="alarm-body"></div>
-  <button id="alarm-close" type="button">סגירה</button>
+  <button id="alarm-close" type="button" data-i18n="close">סגירה</button>
 </dialog>
 </body>
 </html>
