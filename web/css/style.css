@@ -158,6 +158,9 @@ dialog button { margin-top: 12px; width: 100%; }
 .room-label { background: var(--card); color: var(--ink); border: 1px solid var(--accent); border-radius: 6px;
   padding: 0 5px; font-size: 12px; font-weight: 600; box-shadow: none; }
 .room-label::before { display: none; }
+/* While the map zooms the groups are hidden; they come back worked out for the new zoom. */
+.room-group { transition: opacity .15s; }
+.zooming .room-group { opacity: 0; transition: none; }
 .leaflet-container { font: inherit; }
 /* The Hebrew name beside the English or Russian one (only shown in those languages). */
 .he { color: var(--quiet); font-weight: 400; font-size: .9em; }
