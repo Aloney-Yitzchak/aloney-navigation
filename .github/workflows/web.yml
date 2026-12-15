@@ -34,9 +34,21 @@ jobs:
           git diff --exit-code web/data/campus.json || {
             echo "::error::Run 'python web/build_data.py' and commit web/data/campus.json"; exit 1; }
 
-  deploy:
+  # The site is packed in its own job and published in the next one. If publishing
+  # fails, "Re-run failed jobs" runs only the deploy job, so the run never holds two
+  # "github-pages" artifacts, and deploy-pages starts after the upload is listed.
+  build:
     needs: test
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -48,9 +60,5 @@ jobs:
       group: pages
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: web
       - id: deployment
         uses: actions/deploy-pages@v4
