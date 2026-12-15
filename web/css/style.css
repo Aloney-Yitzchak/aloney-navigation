@@ -85,6 +85,17 @@ body.heading-up #orient svg .south { fill: #fff; }
 #sheet { position: fixed; z-index: 1001; inset-inline: 0; bottom: 0; background: var(--card);
   border-radius: 20px 20px 0 0; box-shadow: 0 -2px 12px rgba(0,0,0,.18);
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+/* Minimised panel: only the bar with the next step; tapping it opens the panel again. */
+#mini { display: none; align-items: center; gap: 12px; width: 100%; border: 0; border-radius: 14px;
+  background: var(--soft); padding: 10px 14px; text-align: start; font-weight: 600; }
+#mini > svg { width: 24px; height: 24px; fill: var(--quiet); flex: none; }
+#mini-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mini-arrow { width: 28px; height: 28px; flex: none; transition: transform .25s ease-out; }
+#mini-arrow svg { width: 100%; height: 100%; fill: var(--on-surface-icon); }
+#mini-arrow.no-heading svg { fill: var(--quiet); opacity: .45; }
+#sheet.collapsed { padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+#sheet.collapsed > :not(#mini) { display: none; }
+#sheet.collapsed #mini { display: flex; }
 .dest { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 #guide { display: flex; align-items: center; gap: 16px; background: var(--soft); border-radius: 16px; padding: 12px 14px; }
 #arrow { width: 64px; height: 64px; flex: none; transition: transform .25s ease-out; }
