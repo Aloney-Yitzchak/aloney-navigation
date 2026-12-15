@@ -159,3 +159,8 @@ dialog button { margin-top: 12px; width: 100%; }
   padding: 0 5px; font-size: 12px; font-weight: 600; box-shadow: none; }
 .room-label::before { display: none; }
 .leaflet-container { font: inherit; }
+
+/* The language button: the short name of the language, with the phone's own list over it. */
+#lang { --row: 3; font: 600 15px/1 system-ui, sans-serif; color: var(--on-surface-icon); cursor: pointer; }
+#lang select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+  appearance: none; border: 0; font-size: 16px; }
