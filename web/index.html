@@ -42,12 +42,18 @@
 </button>
 
 <section id="sheet" hidden>
+  <!-- The small panel: the next step and a button that opens the panel again. -->
+  <button id="mini" aria-label="פתיחת החלון" title="פתיחת החלון">
+    <span id="mini-arrow" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 6 84 90 50 70 16 90Z"/></svg></span>
+    <span id="mini-text"></span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 15.4 12 10.8l4.6 4.6L18 14l-6-6-6 6Z"/></svg>
+  </button>
   <div class="dest">
     <div>
       <div id="dest-name" class="title"></div>
       <div id="dest-sub" class="sub"></div>
     </div>
-    <button id="close" class="icon" aria-label="סגירה" title="סגירה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12Z"/></svg></button>
+    <button id="collapse" class="icon" aria-label="מזעור החלון, הניווט ממשיך" title="מזעור החלון, הניווט ממשיך"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6Z"/></svg></button>
   </div>
 
   <div id="guide" hidden>
