@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   distance, bearing, project, difference, CampusGraph, Route, guidance, classify,
   searchRooms, normalizeQuery, compareNumbers, roundedMetres, minutes, LocationSmoother,
-  Navigator, loadCampus, roomsFromFirestore, START,
+  Navigator, loadCampus, roomsFromFirestore, groupNearby, START,
 } from '../js/nav.js';
 
 const json = JSON.parse(readFileSync(new URL('../data/campus.json', import.meta.url), 'utf8'));
@@ -143,4 +143,15 @@ test('rooms from a Firestore answer', () => {
       fields: { name: { stringValue: 'בלי כניסה' }, entranceNodeId: { nullValue: null } } },
   ] };
   assert.deepEqual(roomsFromFirestore(answer), [{ number: '10-11', name: 'שירותים', owner: '', entrance: 10 }]);
+});
+
+test('groupNearby joins points that would overlap and keeps far ones apart', () => {
+  const groups = groupNearby([
+    { x: 0, y: 0, item: 'a' }, { x: 10, y: 0, item: 'b' }, { x: 100, y: 0, item: 'c' },
+  ], 24);
+  assert.equal(groups.length, 2);
+  assert.deepEqual(groups[0].items, ['a', 'b']);
+  assert.equal(groups[0].x, 5);
+  assert.deepEqual(groups[1].items, ['c']);
+  assert.deepEqual(groupNearby([], 24), []);
 });

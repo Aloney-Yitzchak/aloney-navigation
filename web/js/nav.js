@@ -511,3 +511,24 @@ export function roomsFromFirestore(answer) {
     }))
     .filter((r) => r.entrance !== null);
 }
+
+/**
+ * Groups points that would sit on top of each other on the screen. Each point is
+ * {x, y, item} in screen pixels; points closer than `radius` pixels to a group's first
+ * point join that group. Returns [{x, y, items}], where x and y are the group's middle.
+ * Used to show one dot with a count instead of a pile of room dots when zoomed out.
+ */
+export function groupNearby(points, radius) {
+  const groups = [];
+  for (const p of points) {
+    const g = groups.find((q) => Math.hypot(q.first.x - p.x, q.first.y - p.y) < radius);
+    if (g) {
+      g.items.push(p.item);
+      g.sx += p.x;
+      g.sy += p.y;
+    } else {
+      groups.push({ first: p, items: [p.item], sx: p.x, sy: p.y });
+    }
+  }
+  return groups.map((g) => ({ x: g.sx / g.items.length, y: g.sy / g.items.length, items: g.items }));
+}
