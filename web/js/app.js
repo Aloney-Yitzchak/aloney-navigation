@@ -32,6 +32,26 @@ let names = {};   // data/names.json: place names in English and Russian
 let tr = translator(pickLanguage(params.get('lang'), savedLang), names);
 const t = (key, ...args) => tr.t(key, ...args);
 const nm = (text) => tr.name(text);
+// In English and Russian the Hebrew name stays next to the translated one, because it is the
+// name on the signs and the one everybody at school uses. Empty in Hebrew, and when the name
+// has no translation (it is shown in Hebrew anyway).
+const hebrewOf = (text) => (tr.lang !== 'he' && text && nm(text) !== text ? text : '');
+function hebrewSpan(text) {
+  const s = document.createElement('span');
+  s.className = 'he';
+  s.lang = 'he';
+  s.dir = 'rtl';
+  s.textContent = text;
+  return s;
+}
+// The translated text, and the Hebrew one beside it when it differs.
+function withHebrew(el, text, he) {
+  el.textContent = text;
+  if (he) el.append(' ', hebrewSpan(he));
+  return el;
+}
+// The same in plain text, for places that take no markup (the share title).
+const bothNames = (text, he) => (he ? `${text} (${he})` : text);
 
 const $ = (id) => document.getElementById(id);
 const ui = {
@@ -197,12 +217,14 @@ function drawCampus() {
   drawRooms();
 }
 
-// Same order as the panel: the name, then the room number.
-const roomLabel = (room) => {
-  if (!room.number) return nm(room.name);
-  return room.name ? `${nm(room.name)} · ${t('room', room.number)}` : t('room', room.number);
-};
 const roomTitle = (room) => (room.name ? nm(room.name) : t('room', room.number));
+const putName = (el, room) => withHebrew(el, roomTitle(room), hebrewOf(room.name));
+// The dot's label, in the same order as the panel: the name, then the room number.
+function tooltipFor(room) {
+  const el = putName(document.createElement('span'), room);
+  if (room.name && room.number) el.append(` · ${t('room', room.number)}`);
+  return el;
+}
 
 // Rooms closer together than this on the screen become one dot with a count; tapping it
 // zooms in until they come apart. Fully zoomed in, every room has its own dot.
@@ -225,7 +247,7 @@ function drawRooms() {
       const { room, n } = g.items[0];
       const shelter = room.kind === 'shelter';
       L.circleMarker([n.lat, n.lng], { radius: shelter ? 9 : 7, color: '#fff', weight: 2, fillColor: kindOf(room).color, fillOpacity: 1 })
-        .bindTooltip(roomLabel(room), { direction: 'top', className: 'room-label' })
+        .bindTooltip(tooltipFor(room), { direction: 'top', className: 'room-label' })
         .on('click', () => choose(room))
         .addTo(roomsLayer);
     } else {
@@ -350,7 +372,7 @@ function renderResults() {
     if (!room.number) num.classList.add('dot');
     const name = document.createElement('span');
     name.className = 'name';
-    name.textContent = roomTitle(room);
+    putName(name, room);
     const more = nm(room.sub) || (room.kind !== 'room' ? kindLabel(room.kind) : '');
     if (more) {
       const small = document.createElement('small');
@@ -424,7 +446,7 @@ function choose(room) {
   if (destMarker) destMarker.remove();
   destMarker = L.marker([n.lat, n.lng], { icon: destIcon, interactive: false, zIndexOffset: 500 }).addTo(map);
   drawRooms();   // takes the room's orange dot away and closes its label
-  ui.destName.textContent = roomTitle(room);
+  putName(ui.destName, room);
   ui.destSub.textContent = destinationLine(room);
   showDetails(room);
   ui.sheet.hidden = false;
@@ -483,8 +505,8 @@ ui.mini.addEventListener('click', () => setCollapsed(false));
 function updateMini() {
   const walking = nav && nav.state === 'walking';
   ui.miniText.textContent = walking && ui.instruction.textContent
-    ? `${ui.instruction.textContent} · ${ui.destName.textContent}`
-    : ui.destName.textContent;
+    ? `${ui.instruction.textContent} · ${destination ? roomTitle(destination) : ''}`
+    : (destination ? roomTitle(destination) : '');
   ui.miniArrow.hidden = !walking;
 }
 
@@ -545,7 +567,7 @@ function render() {
   }
 
   if (state === 'arrived') {
-    ui.arrivedName.textContent = ui.destName.textContent;
+    putName(ui.arrivedName, destination);
     if (!ui.arrived.open) ui.arrived.showModal();
   }
   updateMini();
@@ -737,14 +759,14 @@ function showAlarm(className) {
   if (plan && (plan.first || plan.shelter)) {
     const h = document.createElement('p');
     h.className = 'sub';
-    h.textContent = t('planFor', nm(className));
+    h.textContent = t('planFor', bothNames(nm(className), hebrewOf(className)));
     const steps = document.createElement('ol');
     steps.className = 'steps';
     for (const [label, place] of [[t('firstStop'), plan.first], [t('shelter'), plan.shelter]]) {
       if (!place) continue;
       const li = document.createElement('li');
       const text = document.createElement('span');
-      text.textContent = `${label}: ${roomTitle(place)}`;
+      withHebrew(text, `${label}: ${roomTitle(place)}`, hebrewOf(place.name));
       li.append(text, alarmButton(t('route'), () => goTo(place), 'primary small'));
       steps.append(li);
     }
@@ -759,10 +781,13 @@ function showAlarm(className) {
       const grid = document.createElement('div');
       grid.className = 'class-grid';
       for (const c of classes) {
-        grid.append(alarmButton(nm(c), () => {
+        const b = alarmButton(nm(c), () => {
           try { localStorage.setItem(CLASS_KEY, c); } catch { /* private browsing */ }
           showAlarm(c);
-        }));
+        });
+        const he = hebrewOf(c);
+        if (he) b.append(hebrewSpan(he));
+        grid.append(b);
       }
       body.append(h, grid);
     }
@@ -771,7 +796,7 @@ function showAlarm(className) {
     summary.textContent = t('allShelters');
     all.append(summary);
     for (const s of rooms.filter((r) => r.kind === 'shelter')) {
-      all.append(alarmButton(roomTitle(s), () => goTo(s), 'list'));
+      all.append(withHebrew(alarmButton('', () => goTo(s), 'list'), roomTitle(s), hebrewOf(s.name)));
     }
     body.append(all);
   }
@@ -784,7 +809,9 @@ ui.alarmClose.addEventListener('click', () => { wantNearestShelter = false; ui.a
 
 ui.share.addEventListener('click', async () => {
   const url = location.href;
-  const title = t('shareTitle', ui.destName.textContent);
+  const title = destination
+    ? t('shareTitle', bothNames(roomTitle(destination), hebrewOf(destination.name)))
+    : document.title;
   try {
     if (navigator.share) await navigator.share({ title, url });
     else {
@@ -819,7 +846,7 @@ function setLanguage(lang, remember = true) {
   if (canRotate) setHeadingUp(headingUp, false);
   updateButtons();
   if (destination) {
-    ui.destName.textContent = roomTitle(destination);
+    putName(ui.destName, destination);
     ui.destSub.textContent = destinationLine(destination);
     showDetails(destination);
     if (document.activeElement !== ui.q) ui.q.value = roomTitle(destination);

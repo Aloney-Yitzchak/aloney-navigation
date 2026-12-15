@@ -159,6 +159,9 @@ dialog button { margin-top: 12px; width: 100%; }
   padding: 0 5px; font-size: 12px; font-weight: 600; box-shadow: none; }
 .room-label::before { display: none; }
 .leaflet-container { font: inherit; }
+/* The Hebrew name beside the English or Russian one (only shown in those languages). */
+.he { color: var(--quiet); font-weight: 400; font-size: .9em; }
+#alarm .class-grid .he { display: block; font-size: 12px; }
 
 /* The language button: the short name of the language, with the phone's own list over it. */
 #lang { --row: 3; font: 600 15px/1 system-ui, sans-serif; color: var(--on-surface-icon); cursor: pointer; }
