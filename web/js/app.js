@@ -59,7 +59,7 @@ const ui = {
   sheet: $('sheet'), destName: $('dest-name'), destSub: $('dest-sub'), collapse: $('collapse'),
   mini: $('mini'), miniArrow: $('mini-arrow'), miniText: $('mini-text'),
   guide: $('guide'), arrow: $('arrow'), instruction: $('instruction'), left: $('left'),
-  start: $('start'), stop: $('stop'), hint: $('hint'), compass: $('compass'), share: $('share'), layers: $('layers'), orient: $('orient'),
+  top: $('top'), start: $('start'), stop: $('stop'), hint: $('hint'), compass: $('compass'), share: $('share'), layers: $('layers'), orient: $('orient'),
   arrived: $('arrived'), arrivedName: $('arrived-name'), arrivedOk: $('arrived-ok'),
   destInfo: $('dest-info'), destPhoto: $('dest-photo'),
   sos: $('sos'), alarm: $('alarm'), alarmBody: $('alarm-body'), alarmClose: $('alarm-close'),
@@ -93,13 +93,20 @@ let accuracy = null;
 let heading = null;          // degrees from north, or null without a compass
 let watchId = null;
 let follow = true;           // keep the map on the user while walking
+let fittedNav = null;        // the navigation whose whole route was shown when it started
 const smoother = new LocationSmoother();
 
 // ------------------------------------------------------------ map
 
 // rotate: true needs leaflet-rotate (index.html). Without it the map just stays north-up.
+// zoomSnap 0.25: a pinch stays about where the fingers leave it, instead of jumping to the
+// nearest whole zoom level afterwards. The paths and dots are drawn on an SVG that reaches a
+// whole screen beyond each edge (padding 1, Leaflet's default is a tenth), so dragging never
+// shows the white paths cut off at the old edge until the finger lets go.
 const map = L.map('map', {
   zoomControl: false, attributionControl: true,
+  zoomSnap: 0.25, wheelPxPerZoomLevel: 120,
+  renderer: L.svg({ padding: 1 }),
   rotate: true, bearing: 0, rotateControl: false, touchRotate: false, shiftKeyRotate: false, pitchDrag: false,
 })
   .setView(CAMPUS_CENTER, 17);
@@ -264,7 +271,13 @@ function drawRooms() {
     }
   }
 }
-map.on('zoomend', drawRooms);
+// The groups are worked out again for the new zoom when it ends. Until then they are hidden,
+// so they don't slide to where the old groups were and then jump to the new ones.
+map.on('zoomstart', () => map.getContainer().classList.add('zooming'));
+map.on('zoomend', () => {
+  drawRooms();
+  map.getContainer().classList.remove('zooming');
+});
 
 function showMe() {
   if (!position) return;
@@ -560,8 +573,7 @@ function render() {
     ui.instruction.textContent = ACTIONS[g.action](roundedMetres(g.metres));
     ui.left.textContent = t('remaining', roundedMetres(left), minutes(left));
     updateArrow();
-    if (follow && watchId !== null) map.panTo([position.lat, position.lng], { animate: true });
-    else if (follow && routeLine) map.fitBounds(routeLine.getBounds(), { padding: [60, 60], maxZoom: 19 });
+    if (follow) followWalk();
   } else {
     ui.guide.hidden = true;
   }
@@ -572,6 +584,51 @@ function render() {
   }
   updateMini();
   measureSheet();
+}
+
+// The parts of the screen that the search bar at the top and the panel at the bottom cover.
+function coveredEdges() {
+  const map0 = map.getContainer().getBoundingClientRect();
+  const top = Math.max(0, ui.top.getBoundingClientRect().bottom - map0.top);
+  const bottom = ui.sheet.hidden ? 0 : Math.max(0, map0.bottom - ui.sheet.getBoundingClientRect().top);
+  return { top, bottom };
+}
+const EDGE = 24;   // space kept around the route, in pixels
+const SIDE = 64;   // the round buttons on the side
+
+// When navigation starts the whole route is fitted between the search bar and the panel.
+// After that the map stays put while the blue dot is well inside the screen, and moves to
+// it when it gets near an edge. Heading up turns the map around its centre, so there the
+// route is fitted around the dot and the map keeps the dot in the middle.
+function followWalk() {
+  if (!routeLine || !position) return;
+  const here = L.latLng(position.lat, position.lng);
+  const { top, bottom } = coveredEdges();
+  if (fittedNav !== nav) {
+    fittedNav = nav;
+    const bounds = routeLine.getBounds();
+    if (headingUp) {
+      // the route and its mirror image around the dot: fitting that keeps the dot centred
+      for (const ll of routeLine.getLatLngs()) bounds.extend([2 * here.lat - ll.lat, 2 * here.lng - ll.lng]);
+      const v = Math.max(top, bottom) + EDGE;
+      map.fitBounds(bounds, { padding: [SIDE, v], maxZoom: 19 });
+    } else {
+      map.fitBounds(bounds, {
+        paddingTopLeft: [SIDE, top + EDGE], paddingBottomRight: [SIDE, bottom + EDGE], maxZoom: 19,
+      });
+    }
+    return;
+  }
+  if (headingUp) {
+    map.panTo(here, { animate: true });
+    return;
+  }
+  const p = map.latLngToContainerPoint(here);
+  const size = map.getSize();
+  const margin = 40;
+  if (p.x < margin || p.x > size.x - margin || p.y < top + margin || p.y > size.y - bottom - margin) {
+    map.panTo(here, { animate: true });
+  }
 }
 
 function updateArrow() {
@@ -650,8 +707,10 @@ function stopWatching() {
 
 ui.start.addEventListener('click', () => {
   follow = true;
+  fittedNav = null;   // show the whole route again
   startWatching();
   startCompass();
+  if (nav && position) render();
 });
 ui.locate.addEventListener('click', () => {
   follow = true;
