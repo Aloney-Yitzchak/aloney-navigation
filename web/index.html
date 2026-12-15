@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2E7D32">
+<title>ניווט אלוני יצחק</title>
+<meta name="description" content="ניווט בכפר הנוער אלוני יצחק: מוצאים חדר והולכים אליו לפי המפה והחץ.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div id="map" aria-label="מפת הכפר"></div>
+
+<header id="top">
+  <div class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"/></svg>
+    <input id="q" type="search" placeholder="לאן הולכים? שם או מספר חדר" autocomplete="off" enterkeyhint="search">
+    <button id="clear" class="icon" hidden aria-label="ניקוי">✕</button>
+  </div>
+  <ul id="results" role="listbox" hidden></ul>
+  <div id="banner" role="status" hidden></div>
+</header>
+
+<button id="locate" class="fab" aria-label="המיקום שלי" title="המיקום שלי">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm9 3h-2.1A7 7 0 0 0 13 5.1V3h-2v2.1A7 7 0 0 0 5.1 11H3v2h2.1a7 7 0 0 0 5.9 5.9V21h2v-2.1a7 7 0 0 0 5.9-5.9H21v-2Zm-9 6a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/></svg>
+</button>
+
+<section id="sheet" hidden>
+  <div class="dest">
+    <div>
+      <div id="dest-name" class="title"></div>
+      <div id="dest-sub" class="sub"></div>
+    </div>
+    <button id="close" class="icon" aria-label="ביטול הניווט">✕</button>
+  </div>
+
+  <div id="guide" hidden>
+    <div id="arrow" aria-hidden="true">
+      <svg viewBox="0 0 100 100"><path d="M50 6 84 90 50 70 16 90Z"/></svg>
+    </div>
+    <div>
+      <div id="instruction" class="title"></div>
+      <div id="left" class="sub"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button id="start" class="primary">התחלת ניווט</button>
+    <button id="compass" hidden>הפעלת מצפן</button>
+    <button id="share">שיתוף קישור</button>
+  </div>
+</section>
+
+<dialog id="arrived">
+  <p class="title">הגעתם ליעד</p>
+  <p id="arrived-name" class="sub"></p>
+  <button id="arrived-ok" class="primary">סגירה</button>
+</dialog>
+</body>
+</html>
