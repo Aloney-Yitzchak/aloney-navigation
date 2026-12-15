@@ -1249,9 +1249,10 @@
    "properties": {
     "name": "מרפאה",
     "t": "service",
-    "k": "אחות מרפאה",
+    "k": "אחות מרפאה אחות הכפר",
     "b": "B62",
-    "v": false
+    "v": false,
+    "sub": "אחות הכפר"
    }
   },
   {
@@ -1878,6 +1879,268 @@
     "sub": "מקלט",
     "t": "shelter",
     "k": "מקלט ממד סטון ב׳",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.00277,
+     32.508265
+    ]
+   },
+   "properties": {
+    "name": "חממות",
+    "sub": "ליד שער 4",
+    "t": "landmark",
+    "k": "חממה חממות חקלאות",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003779,
+     32.508767
+    ]
+   },
+   "properties": {
+    "name": "משק – משרד ומחסן",
+    "t": "service",
+    "k": "משק משרד מחסן",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003654,
+     32.508455
+    ]
+   },
+   "properties": {
+    "name": "לול תרנגולים",
+    "t": "landmark",
+    "k": "לול תרנגולים תרנגולות משק",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003516,
+     32.508592
+    ]
+   },
+   "properties": {
+    "name": "מחסן אופניים",
+    "t": "service",
+    "k": "אופניים מחסן",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.004429,
+     32.508647
+    ]
+   },
+   "properties": {
+    "name": "משק חי",
+    "t": "landmark",
+    "k": "משק חי חיות בעלי חיים",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.006204,
+     32.509999
+    ]
+   },
+   "properties": {
+    "name": "חממות",
+    "sub": "ליד מגרש הדשא",
+    "t": "landmark",
+    "k": "חממה חממות חקלאות",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.006809,
+     32.510019
+    ]
+   },
+   "properties": {
+    "name": "שער דרום מזרחי",
+    "t": "landmark",
+    "k": "שער כניסה",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.006116,
+     32.511059
+    ]
+   },
+   "properties": {
+    "name": "שער מזרחי",
+    "t": "landmark",
+    "k": "שער כניסה",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.007362,
+     32.512053
+    ]
+   },
+   "properties": {
+    "name": "מטעי הזיתים",
+    "t": "landmark",
+    "k": "זיתים מטע מטעים",
+    "v": false,
+    "note": "הקטע האחרון, כ-140 מ׳, בלי שביל מסומן במפה"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.004325,
+     32.510703
+    ]
+   },
+   "properties": {
+    "name": "שירותים – חדר אוכל",
+    "t": "toilet",
+    "k": "שירותים חדר אוכל",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.004185,
+     32.512049
+    ]
+   },
+   "properties": {
+    "name": "חניית מורים",
+    "sub": "ליד החממה",
+    "t": "landmark",
+    "k": "חניה חנייה רכב מורים צוות",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.005121,
+     32.511253
+    ]
+   },
+   "properties": {
+    "name": "חניית מורים",
+    "sub": "ליד מקלט בית הספר",
+    "t": "landmark",
+    "k": "חניה חנייה רכב מורים צוות",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003879,
+     32.509507
+    ]
+   },
+   "properties": {
+    "name": "חניית דיירי הכפר",
+    "t": "landmark",
+    "k": "חניה חנייה רכב דיירים",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.002575,
+     32.511922
+    ]
+   },
+   "properties": {
+    "name": "חניית אורחים",
+    "t": "landmark",
+    "k": "חניה חנייה רכב אורחים מבקרים הורים",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.002773,
+     32.512298
+    ]
+   },
+   "properties": {
+    "name": "שער יציאת רכבים",
+    "t": "landmark",
+    "k": "שער יציאה רכב רכבים",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.005929,
+     32.510872
+    ]
+   },
+   "properties": {
+    "name": "חממה",
+    "sub": "ליד ביתן החאן",
+    "t": "landmark",
+    "k": "חממה חקלאות",
     "v": false
    }
   }
