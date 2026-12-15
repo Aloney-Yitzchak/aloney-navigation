@@ -25,7 +25,7 @@ const ui = {
   q: $('q'), clear: $('clear'), results: $('results'), banner: $('banner'), locate: $('locate'),
   sheet: $('sheet'), destName: $('dest-name'), destSub: $('dest-sub'), close: $('close'),
   guide: $('guide'), arrow: $('arrow'), instruction: $('instruction'), left: $('left'),
-  start: $('start'), compass: $('compass'), share: $('share'), layers: $('layers'),
+  start: $('start'), compass: $('compass'), share: $('share'), layers: $('layers'), orient: $('orient'),
   arrived: $('arrived'), arrivedName: $('arrived-name'), arrivedOk: $('arrived-ok'),
 };
 
@@ -42,7 +42,11 @@ const smoother = new LocationSmoother();
 
 // ------------------------------------------------------------ map
 
-const map = L.map('map', { zoomControl: false, attributionControl: true })
+// rotate: true needs leaflet-rotate (index.html). Without it the map just stays north-up.
+const map = L.map('map', {
+  zoomControl: false, attributionControl: true,
+  rotate: true, bearing: 0, rotateControl: false, touchRotate: false, shiftKeyRotate: false, pitchDrag: false,
+})
   .setView(CAMPUS_CENTER, 17);
 // Two backgrounds, switched by the layers button: the street map (OpenStreetMap) and
 // satellite photos (Esri World Imagery, free with the credit line below). The choice is
@@ -85,6 +89,40 @@ let savedBasemap = null;
 try { savedBasemap = localStorage.getItem(BASEMAP_KEY); } catch { /* private browsing */ }
 setBasemap(params.get('view') === 'satellite' ? 'satellite' : savedBasemap || 'map');
 ui.layers.addEventListener('click', () => setBasemap(basemap === 'satellite' ? 'map' : 'satellite'));
+
+// North-up or facing-direction: in "facing" mode the map turns with the compass, so the
+// way the phone points is always up on the screen. Remembered on the phone like the layers.
+const ORIENT_KEY = 'aloney-nav-orientation';
+const canRotate = typeof map.setBearing === 'function';
+let headingUp = false;
+const mapBearing = () => (canRotate ? map.getBearing() : 0);
+
+function applyBearing() {
+  if (!canRotate) return;
+  // leaflet-rotate turns the map clockwise by the bearing, so "heading up" is 360 - heading
+  const target = headingUp && heading !== null ? normalize(360 - heading) : 0;
+  if (Math.abs(difference(mapBearing(), target)) >= 1.5 || (target === 0 && mapBearing() !== 0)) {
+    map.setBearing(target);
+  }
+  ui.orient.querySelector('svg').style.transform = `rotate(${mapBearing()}deg)`;
+}
+
+function setHeadingUp(on) {
+  headingUp = on && canRotate;
+  document.body.classList.toggle('heading-up', headingUp);
+  const label = headingUp ? 'צפון למעלה' : 'המפה מסתובבת לפי הכיוון שלי';
+  ui.orient.setAttribute('aria-label', label);
+  ui.orient.title = label;
+  ui.orient.setAttribute('aria-pressed', String(headingUp));
+  if (headingUp) {
+    startCompass();   // the iPhone asks permission here, on the tap
+    follow = true;
+    if (position) map.panTo([position.lat, position.lng]);
+  }
+  applyBearing();
+  showMe();
+  try { localStorage.setItem(ORIENT_KEY, headingUp ? 'heading' : 'north'); } catch { /* private browsing */ }
+}
 map.on('dragstart', () => { follow = false; });
 
 const pathsLayer = L.layerGroup().addTo(map);
@@ -130,7 +168,7 @@ function showMe() {
   const el = meMarker.getElement()?.querySelector('.me');
   if (el) {
     el.classList.toggle('heading', heading !== null);
-    if (heading !== null) el.querySelector('.cone').style.transform = `rotate(${heading}deg)`;
+    if (heading !== null) el.querySelector('.cone').style.transform = `rotate(${normalize(heading + mapBearing())}deg)`;
   }
 }
 
@@ -403,6 +441,7 @@ function onOrientation(e) {
   // light smoothing on the circle, so the arrow does not shake
   heading = heading === null ? h : normalize(heading + 0.3 * difference(heading, h));
   updateArrow();
+  applyBearing();
   showMe();
 }
 
@@ -444,6 +483,14 @@ ui.share.addEventListener('click', async () => {
 });
 
 // ------------------------------------------------------------ start
+
+if (canRotate) {
+  ui.orient.hidden = false;
+  ui.orient.addEventListener('click', () => setHeadingUp(!headingUp));
+  let savedOrientation = null;
+  try { savedOrientation = localStorage.getItem(ORIENT_KEY); } catch { /* private browsing */ }
+  if (savedOrientation === 'heading') setHeadingUp(true);
+}
 
 loadData().then(() => {
   const to = params.get('to');
