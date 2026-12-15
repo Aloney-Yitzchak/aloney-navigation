@@ -9,6 +9,9 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="css/style.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<!-- Turns the map so that "up" is where the phone points (leaflet-rotate, GPL-3.0). -->
+<script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"
+  integrity="sha384-AAtyl9JHQBqlnEErmUPpMUw8Jn8jnk9JO+Crbj5Kni3PWLGTkUWotBj9KQZ5cPIG" crossorigin="anonymous"></script>
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -23,6 +26,10 @@
   <ul id="results" role="listbox" hidden></ul>
   <div id="banner" role="status" hidden></div>
 </header>
+
+<button id="orient" class="fab small" aria-label="המפה מסתובבת לפי הכיוון שלי" title="המפה מסתובבת לפי הכיוון שלי" aria-pressed="false" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 16 12h-8Z"/><path class="south" d="M8 12h8l-4 10Z"/></svg>
+</button>
 
 <button id="layers" class="fab small" aria-label="תצלום לוויין" title="תצלום לוויין" aria-pressed="false">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 16.5-7.4-5.7L3 12l9 7 9-7-1.6-1.2-7.4 5.7ZM12 14l9-7-9-7-9 7 9 7Z" transform="translate(0 2)"/></svg>

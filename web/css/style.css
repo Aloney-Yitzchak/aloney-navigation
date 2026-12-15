@@ -42,8 +42,17 @@ body.has-sheet .fab { bottom: calc(var(--sheet-h, 190px) + 16px); }
 .fab.small { width: 44px; height: 44px; inset-inline-end: 18px; bottom: calc(88px + env(safe-area-inset-bottom)); }
 .fab.small svg { width: 22px; height: 22px; }
 body.has-sheet .fab.small { bottom: calc(var(--sheet-h, 190px) + 80px); }
-body.satellite .fab.small { background: var(--primary); }
-body.satellite .fab.small svg { fill: #fff; }
+body.satellite #layers { background: var(--primary); }
+body.satellite #layers svg { fill: #fff; }
+/* The north-up / facing-direction button sits above the layers button. Its needle
+   points to north on the screen, so it turns with the map. */
+#orient { bottom: calc(144px + env(safe-area-inset-bottom)); }
+body.has-sheet #orient { bottom: calc(var(--sheet-h, 190px) + 136px); }
+#orient svg { transition: transform .25s ease-out; }
+#orient svg .south { fill: var(--quiet); opacity: .45; }
+body.heading-up #orient { background: var(--primary); }
+body.heading-up #orient svg { fill: #fff; }
+body.heading-up #orient svg .south { fill: #fff; }
 
 #sheet { position: fixed; z-index: 1000; inset-inline: 0; bottom: 0; background: var(--card);
   border-radius: 20px 20px 0 0; box-shadow: 0 -2px 12px rgba(0,0,0,.18);
