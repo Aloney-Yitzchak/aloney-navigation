@@ -23,7 +23,8 @@ const SIM = params.has('sim');
 const $ = (id) => document.getElementById(id);
 const ui = {
   q: $('q'), clear: $('clear'), results: $('results'), banner: $('banner'), locate: $('locate'),
-  sheet: $('sheet'), destName: $('dest-name'), destSub: $('dest-sub'), close: $('close'),
+  sheet: $('sheet'), destName: $('dest-name'), destSub: $('dest-sub'), collapse: $('collapse'),
+  mini: $('mini'), miniArrow: $('mini-arrow'), miniText: $('mini-text'),
   guide: $('guide'), arrow: $('arrow'), instruction: $('instruction'), left: $('left'),
   start: $('start'), stop: $('stop'), hint: $('hint'), compass: $('compass'), share: $('share'), layers: $('layers'), orient: $('orient'),
   arrived: $('arrived'), arrivedName: $('arrived-name'), arrivedOk: $('arrived-ok'),
@@ -294,6 +295,7 @@ function choose(room) {
   ui.destName.textContent = room.name || 'חדר ' + room.number;
   ui.destSub.textContent = room.owner && room.owner !== room.name ? `חדר ${room.number} · ${room.owner}` : `חדר ${room.number}`;
   ui.sheet.hidden = false;
+  ui.sheet.classList.remove('collapsed');
   document.body.classList.add('has-sheet');
   nav = new Navigator(graph, room.entrance);
   const url = new URL(location.href);
@@ -308,6 +310,7 @@ function choose(room) {
     map.setView([n.lat, n.lng], 18);
   }
   updateButtons();
+  updateMini();
   measureSheet();
 }
 
@@ -318,6 +321,7 @@ function cancel() {
   if (routeLine) routeLine.remove();
   destMarker = routeLine = null;
   ui.sheet.hidden = true;
+  ui.sheet.classList.remove('collapsed');
   document.body.classList.remove('has-sheet');
   drawRooms();   // the room's orange dot comes back
   updateButtons();
@@ -328,14 +332,35 @@ function cancel() {
   url.searchParams.delete('to');
   history.replaceState(null, '', url);
 }
-ui.close.addEventListener('click', cancel);
-// Ends the walk and closes the panel. The blue dot keeps showing where you are.
+// Ends the walk (or drops the chosen room) and closes the panel. The blue dot keeps showing.
 ui.stop.addEventListener('click', cancel);
 
-// "Start" until the location is on; then "Finish navigation" while a room is chosen.
+// The arrow-down button makes the panel a small bar with the next step, so more of the map
+// shows; the walk goes on. Tapping the bar opens the panel again.
+function setCollapsed(on) {
+  ui.sheet.classList.toggle('collapsed', on);
+  ui.collapse.setAttribute('aria-expanded', String(!on));
+  ui.mini.setAttribute('aria-expanded', String(!on));
+  updateMini();
+  measureSheet();
+}
+ui.collapse.addEventListener('click', () => setCollapsed(true));
+ui.mini.addEventListener('click', () => setCollapsed(false));
+
+function updateMini() {
+  const walking = nav && nav.state === 'walking';
+  ui.miniText.textContent = walking && ui.instruction.textContent
+    ? `${ui.instruction.textContent} · ${ui.destName.textContent}`
+    : ui.destName.textContent;
+  ui.miniArrow.hidden = !walking;
+}
+
+// "Start" until the location is on. Once a room is chosen there is always a way to drop it:
+// "Finish navigation" while walking, "Cancel" before.
 function updateButtons() {
   ui.start.hidden = watchId !== null;
-  ui.stop.hidden = !(destination && watchId !== null);
+  ui.stop.hidden = !destination;
+  ui.stop.textContent = watchId !== null ? 'סיום ניווט' : 'ביטול';
 }
 
 function measureSheet() {
@@ -390,6 +415,7 @@ function render() {
     ui.arrivedName.textContent = ui.destName.textContent;
     if (!ui.arrived.open) ui.arrived.showModal();
   }
+  updateMini();
   measureSheet();
 }
 
@@ -400,6 +426,8 @@ function updateArrow() {
   // with a compass: relative to where the phone points; without: relative to north (the map)
   const angle = heading === null ? target : difference(heading, target);
   ui.arrow.style.transform = `rotate(${angle}deg)`;
+  ui.miniArrow.style.transform = `rotate(${angle}deg)`;
+  ui.miniArrow.classList.toggle('no-heading', heading === null);
   ui.arrow.classList.toggle('no-heading', heading === null);
   ui.hint.hidden = heading !== null;
   if (!ui.hint.hidden) measureSheet();
