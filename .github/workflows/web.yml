@@ -1,0 +1,56 @@
+name: Web version
+
+# Tests the web version (web/) on every change, and publishes it to GitHub Pages
+# when it reaches main. Publishing needs Pages turned on once, in the repository's
+# Settings → Pages → Source: "GitHub Actions".
+
+on:
+  pull_request:
+    paths: ['web/**', 'campus-data/**', '.github/workflows/web.yml']
+  push:
+    branches: [main]
+    paths: ['web/**', 'campus-data/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Logic tests
+        run: node --test web/tests/*.test.mjs
+      - name: web/data/campus.json matches campus-data
+        run: |
+          python web/build_data.py
+          git diff --exit-code web/data/campus.json || {
+            echo "::error::Run 'python web/build_data.py' and commit web/data/campus.json"; exit 1; }
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4
