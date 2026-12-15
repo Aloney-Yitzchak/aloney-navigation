@@ -400,6 +400,10 @@ function group(room, q) {
   if (name.startsWith(q) || name.includes(' ' + q)) return 2;
   if (number.includes(q)) return 3;
   if (name.includes(q)) return 4;
+  // the name in English or Russian, when the page shows one (set by app.js)
+  const local = (room.local || '').toLowerCase();
+  if (local && (local.startsWith(q) || local.includes(' ' + q))) return 2;
+  if (local.includes(q)) return 4;
   const more = `${room.owner || ''} ${room.also || ''} ${room.sub || ''}`.toLowerCase();
   if (more.includes(q)) return 5;
   return 6;

@@ -4,7 +4,8 @@
  * Positions come from the browser (navigator.geolocation), the heading from the compass
  * (deviceorientation events: iPhone asks permission on a tap, Android does not).
  * Add ?to=<room number or place name> to the address to open the page with a place already chosen
- * (for QR codes), ?view=satellite to open on the satellite photos, and ?sim=1 to set "your position" by tapping the map (for testing
+ * (for QR codes), ?view=satellite to open on the satellite photos, ?lang=en or ?lang=ru for
+ * English or Russian (Hebrew is the default; see i18n.js), and ?sim=1 to set "your position" by tapping the map (for testing
  * at a desk).
  *
  * Written with Claude (AI).
@@ -14,12 +15,23 @@ import {
   roundedMetres, minutes, difference, normalize, groupNearby,
   placesFromGeoJSON, attachPlaces, mergePlaces, alarmPlan, alarmClasses, nearestShelter,
 } from './nav.js';
+import { pickLanguage, translator } from './i18n.js';
 
 const FIRESTORE_ROOMS =
   'https://firestore.googleapis.com/v1/projects/aloney-navigation/databases/(default)/documents/rooms?pageSize=300';
 const CAMPUS_CENTER = [32.5110, 35.0040];
 const params = new URLSearchParams(location.search);
 const SIM = params.has('sim');
+
+// ------------------------------------------------------------ language
+
+const LANG_KEY = 'aloney-nav-lang';
+let savedLang = null;
+try { savedLang = localStorage.getItem(LANG_KEY); } catch { /* private browsing */ }
+let names = {};   // data/names.json: place names in English and Russian
+let tr = translator(pickLanguage(params.get('lang'), savedLang), names);
+const t = (key, ...args) => tr.t(key, ...args);
+const nm = (text) => tr.name(text);
 
 const $ = (id) => document.getElementById(id);
 const ui = {
@@ -31,20 +43,22 @@ const ui = {
   arrived: $('arrived'), arrivedName: $('arrived-name'), arrivedOk: $('arrived-ok'),
   destInfo: $('dest-info'), destPhoto: $('dest-photo'),
   sos: $('sos'), alarm: $('alarm'), alarmBody: $('alarm-body'), alarmClose: $('alarm-close'),
+  langSelect: $('lang-select'), langCode: $('lang-code'),
 };
 
 // The kinds of places, as on the other teacher's map (data/places.geojson, field t).
 const KINDS = {
-  class: { label: 'כיתה', color: '#0E5B45' },
-  office: { label: 'צוות ומשרדים', color: '#6D28D9' },
-  service: { label: 'שירותי הכפר', color: '#B45309' },
-  shelter: { label: 'מקלט', color: '#D62828' },
-  toilet: { label: 'שירותים', color: '#0369A1' },
-  sport: { label: 'ספורט', color: '#15803D' },
-  landmark: { label: 'מבנים וציוני דרך', color: '#57534E' },
-  room: { label: 'חדר', color: '#F57C00' },
+  class: { color: '#0E5B45' },
+  office: { color: '#6D28D9' },
+  service: { color: '#B45309' },
+  shelter: { color: '#D62828' },
+  toilet: { color: '#0369A1' },
+  sport: { color: '#15803D' },
+  landmark: { color: '#57534E' },
+  room: { color: '#F57C00' },
 };
 const kindOf = (d) => KINDS[d.kind] || KINDS.room;
+const kindLabel = (kind) => t(`kind_${KINDS[kind] ? kind : 'room'}`);
 // The search's quick choices when nothing is typed yet: one tap lists a whole kind.
 const CHIPS = ['class', 'office', 'toilet', 'service', 'sport', 'shelter', 'landmark'];
 
@@ -76,6 +90,10 @@ const map = L.map('map', {
 // Inside the village the satellite view shows a sharper aerial photo (GovMap, the Survey of
 // Israel), placed by its corners from the other teacher's georef.json; Esri fills the rest.
 const VILLAGE_PHOTO_BOUNDS = [[32.5078700, 35.0020155], [32.5128744, 35.0069257]];
+const villagePhoto = L.imageOverlay('img/sat.jpg', VILLAGE_PHOTO_BOUNDS, {
+  interactive: false, className: 'village-photo',
+  attribution: t('photoCredit'),
+});
 const BASEMAPS = {
   map: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 20, maxNativeZoom: 19,
@@ -86,10 +104,7 @@ const BASEMAPS = {
       maxZoom: 20, maxNativeZoom: 18,
       attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
     }),
-    L.imageOverlay('img/sat.jpg', VILLAGE_PHOTO_BOUNDS, {
-      interactive: false, className: 'village-photo',
-      attribution: 'תצ״א הכפר: GovMap, המרכז למיפוי ישראל',
-    }),
+    villagePhoto,
   ]),
 };
 const BASEMAP_KEY = 'aloney-nav-basemap';
@@ -102,7 +117,7 @@ function setBasemap(name) {
   basemap = name;
   document.body.classList.toggle('satellite', name === 'satellite');
   const toSatellite = name !== 'satellite';
-  ui.layers.setAttribute('aria-label', toSatellite ? 'תצלום לוויין' : 'מפה רגילה');
+  ui.layers.setAttribute('aria-label', t(toSatellite ? 'toSatellite' : 'toMap'));
   ui.layers.title = ui.layers.getAttribute('aria-label');
   ui.layers.setAttribute('aria-pressed', String(!toSatellite));
   if (pathsLine) pathsLine.setStyle(pathStyle());
@@ -137,21 +152,23 @@ function applyBearing() {
   ui.orient.querySelector('svg').style.transform = `rotate(${mapBearing()}deg)`;
 }
 
-function setHeadingUp(on) {
+function setHeadingUp(on, act = true) {
   headingUp = on && canRotate;
   document.body.classList.toggle('heading-up', headingUp);
-  const label = headingUp ? 'צפון למעלה' : 'המפה מסתובבת לפי הכיוון שלי';
+  const label = t(headingUp ? 'orientOff' : 'orientOn');
   ui.orient.setAttribute('aria-label', label);
   ui.orient.title = label;
   ui.orient.setAttribute('aria-pressed', String(headingUp));
-  if (headingUp) {
+  if (headingUp && act) {
     startCompass();   // the iPhone asks permission here, on the tap
     follow = true;
     if (position) map.panTo([position.lat, position.lng]);
   }
   applyBearing();
   showMe();
-  try { localStorage.setItem(ORIENT_KEY, headingUp ? 'heading' : 'north'); } catch { /* private browsing */ }
+  if (act) {
+    try { localStorage.setItem(ORIENT_KEY, headingUp ? 'heading' : 'north'); } catch { /* private browsing */ }
+  }
 }
 map.on('dragstart', () => { follow = false; });
 
@@ -182,10 +199,10 @@ function drawCampus() {
 
 // Same order as the panel: the name, then the room number.
 const roomLabel = (room) => {
-  if (!room.number) return room.name;
-  return room.name ? `${room.name} · חדר ${room.number}` : `חדר ${room.number}`;
+  if (!room.number) return nm(room.name);
+  return room.name ? `${nm(room.name)} · ${t('room', room.number)}` : t('room', room.number);
 };
-const roomTitle = (room) => room.name || `חדר ${room.number}`;
+const roomTitle = (room) => (room.name ? nm(room.name) : t('room', room.number));
 
 // Rooms closer together than this on the screen become one dot with a count; tapping it
 // zooms in until they come apart. Fully zoomed in, every room has its own dot.
@@ -215,7 +232,7 @@ function drawRooms() {
       const count = g.items.length;
       L.marker(map.unproject([g.x, g.y], zoom), {
         icon: L.divIcon({ className: '', html: `<div class="room-group">${count}</div>`, iconSize: [30, 30] }),
-        title: `${count} מקומות. הקישו כדי להתקרב`, alt: `${count} מקומות`,
+        title: t('group', count), alt: t('groupAlt', count),
       })
         .on('click', () => map.fitBounds(
           L.latLngBounds(g.items.map(({ n }) => [n.lat, n.lng])),
@@ -246,10 +263,12 @@ function showMe() {
 
 // ------------------------------------------------------------ data
 
-const LOADING = 'טוען את מפת הכפר…';
+const LOADING = () => t('loading');
 
 async function loadData() {
-  setBanner(LOADING);
+  setBanner(LOADING());
+  names = await fetch('data/names.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  setLanguage(tr.lang, false);
   const res = await fetch('data/campus.json');
   if (!res.ok) throw new Error(`campus.json: ${res.status}`);
   let campusRooms;
@@ -262,16 +281,16 @@ async function loadData() {
   ]);
   places = geo ? attachPlaces(graph, placesFromGeoJSON(geo)) : [];
   alarm = plan;
-  rooms = mergePlaces(campusRooms, places);
+  rooms = withWords(mergePlaces(campusRooms, places));
   ui.sos.hidden = !rooms.some((r) => r.kind === 'shelter');
   drawCampus();
-  if (ui.banner.textContent === LOADING) setBanner(null);
+  if (ui.banner.textContent === LOADING()) setBanner(null);
   // newer room names from the database, if it answers (staff edit them in the Android app)
   try {
     const answer = await fetch(FIRESTORE_ROOMS).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
     const live = roomsFromFirestore(answer).filter((r) => graph.node(r.entrance));
     if (live.length > 0) {
-      rooms = mergePlaces(live, places);
+      rooms = withWords(mergePlaces(live, places));
       if (destination) destination = rooms.find((r) => r.key === destination.key) || destination;
       drawRooms();
     }
@@ -299,7 +318,7 @@ function renderResults() {
       if (!rooms.some((r) => r.kind === kind)) continue;
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = KINDS[kind].label;
+      b.textContent = kindLabel(kind);
       b.style.setProperty('--kind', KINDS[kind].color);
       b.setAttribute('aria-pressed', String(chip === kind));
       // pointerdown keeps the search box focused, so the list does not close under the finger
@@ -314,11 +333,11 @@ function renderResults() {
     }
   }
   const found = (text === '' ? rooms.filter((r) => r.kind === chip)
-    .sort((a, b) => a.name.localeCompare(b.name, 'he')) : searchRooms(rooms, text)).slice(0, 60);
+    .sort((a, b) => roomTitle(a).localeCompare(roomTitle(b), tr.lang)) : searchRooms(rooms, text)).slice(0, 60);
   if (found.length === 0) {
     const li = document.createElement('li');
     li.className = 'empty';
-    li.textContent = 'לא נמצא חדר כזה. נסו שם אחר או מספר.';
+    li.textContent = t('notFound');
     ui.results.append(li);
   }
   for (const room of found) {
@@ -332,7 +351,7 @@ function renderResults() {
     const name = document.createElement('span');
     name.className = 'name';
     name.textContent = roomTitle(room);
-    const more = room.sub || (room.kind !== 'room' ? kindOf(room).label : '');
+    const more = nm(room.sub) || (room.kind !== 'room' ? kindLabel(room.kind) : '');
     if (more) {
       const small = document.createElement('small');
       small.textContent = more;
@@ -367,10 +386,10 @@ map.on('click', (e) => {
 // Under the name: the room number, who sits there and where it is in the building.
 function destinationLine(room) {
   const parts = [];
-  if (room.number) parts.push(`חדר ${room.number}`);
-  else parts.push(kindOf(room).label);
-  if (room.owner && room.owner !== room.name) parts.push(room.owner);
-  if (room.sub && !/^חדר(ים)?\s/.test(room.sub)) parts.push(room.sub);
+  if (room.number) parts.push(t('room', room.number));
+  else parts.push(kindLabel(room.kind));
+  if (room.owner && room.owner !== room.name) parts.push(nm(room.owner));
+  if (room.sub && !/^חדר(ים)?\s/.test(room.sub)) parts.push(nm(room.sub));
   return parts.join(' · ');
 }
 
@@ -378,15 +397,15 @@ function destinationLine(room) {
 // of the entrance, when the village places give them.
 function showDetails(room) {
   const lines = [];
-  if (room.acc === true) lines.push('♿ נגיש לכיסא גלגלים');
-  if (room.acc === false) lines.push('לא נגיש לכיסא גלגלים');
-  if (room.note) lines.push(room.note);
-  if (room.approx) lines.push('המיקום על המפה משוער ועדיין בבדיקה.');
+  if (room.acc === true) lines.push(t('accessible'));
+  if (room.acc === false) lines.push(t('notAccessible'));
+  if (room.note) lines.push(nm(room.note));
+  if (room.approx) lines.push(t('approx'));
   ui.destInfo.textContent = lines.join(' · ');
   ui.destInfo.hidden = lines.length === 0;
   if (room.photo) {
     ui.destPhoto.src = `img/places/${room.photo}`;
-    ui.destPhoto.alt = `הכניסה אל ${roomTitle(room)}`;
+    ui.destPhoto.alt = t('entrance', roomTitle(room));
     ui.destPhoto.hidden = false;
     ui.destPhoto.onload = measureSheet;
   } else {
@@ -397,7 +416,7 @@ function showDetails(room) {
 
 function choose(room) {
   destination = room;
-  ui.q.value = room.name || room.number;
+  ui.q.value = roomTitle(room);
   chip = null;
   ui.results.hidden = true;
   ui.q.blur();
@@ -474,7 +493,7 @@ function updateMini() {
 function updateButtons() {
   ui.start.hidden = watchId !== null;
   ui.stop.hidden = !destination;
-  ui.stop.textContent = watchId !== null ? 'סיום ניווט' : 'ביטול';
+  ui.stop.textContent = t(watchId !== null ? 'stop' : 'cancel');
 }
 
 function measureSheet() {
@@ -484,22 +503,22 @@ function measureSheet() {
 // ------------------------------------------------------------ walking
 
 const ACTIONS = {
-  straight: (m) => `המשיכו ישר ${m} מ'`,
-  left: (m) => (m < 3 ? 'פנו שמאלה' : `פנו שמאלה בעוד ${m} מ'`),
-  right: (m) => (m < 3 ? 'פנו ימינה' : `פנו ימינה בעוד ${m} מ'`),
-  back: (m) => (m < 3 ? 'הסתובבו' : `הסתובבו בעוד ${m} מ'`),
-  arrive: (m) => (m < 3 ? 'הגעתם, היעד כאן' : `היעד לפניכם, עוד ${m} מ'`),
+  straight: (m) => t('straight', m),
+  left: (m) => (m < 3 ? t('turnLeft') : t('left', m)),
+  right: (m) => (m < 3 ? t('turnRight') : t('right', m)),
+  back: (m) => (m < 3 ? t('turnBack') : t('back', m)),
+  arrive: (m) => (m < 3 ? t('here') : t('ahead', m)),
 };
 
 function render() {
   if (!nav || !destination) return;
   const state = nav.state;
   if (state === 'off-campus') {
-    setBanner('נראה שאתם מחוץ לכפר. הניווט יתחיל כשתגיעו לשבילים של הכפר.');
+    setBanner(t('offCampus'));
   } else if (state === 'no-route') {
-    setBanner('לא מצאנו מסלול מהמקום הזה. נסו להתקרב לשביל.', true);
+    setBanner(t('noRoute'), true);
   } else if (accuracy && accuracy > 30) {
-    setBanner(`המיקום עוד לא מדויק (±${Math.round(accuracy)} מ'). כדאי לעמוד רגע בשטח פתוח.`);
+    setBanner(t('inaccurate', Math.round(accuracy)));
   } else {
     setBanner(null);
   }
@@ -517,7 +536,7 @@ function render() {
     ui.guide.hidden = false;
     updateButtons();
     ui.instruction.textContent = ACTIONS[g.action](roundedMetres(g.metres));
-    ui.left.textContent = `נשארו ${roundedMetres(left)} מ' · כ-${minutes(left)} דק' הליכה`;
+    ui.left.textContent = t('remaining', roundedMetres(left), minutes(left));
     updateArrow();
     if (follow && watchId !== null) map.panTo([position.lat, position.lng], { animate: true });
     else if (follow && routeLine) map.fitBounds(routeLine.getBounds(), { padding: [60, 60], maxZoom: 19 });
@@ -564,7 +583,7 @@ function onPosition(pos, manual = false) {
     : smoother.add(c.latitude, c.longitude, c.accuracy, pos.timestamp);
   accuracy = c.accuracy;
   if (!p) {
-    setBanner(`מחכים למיקום מדויק יותר (±${Math.round(c.accuracy)} מ')…`);
+    setBanner(t('waiting', Math.round(c.accuracy)));
     return;
   }
   position = p;
@@ -580,19 +599,19 @@ function onPosition(pos, manual = false) {
 
 function onPositionError(err) {
   const text = err.code === err.PERMISSION_DENIED
-    ? 'אין הרשאה למיקום. אפשרו גישה למיקום בהגדרות הדפדפן ונסו שוב. אפשר גם להיעזר במפה בלי מיקום.'
-    : 'לא מצליחים לקבל מיקום כרגע. בדקו שהמיקום (GPS) פועל בטלפון.';
+    ? t('noPermission')
+    : t('noFix');
   setBanner(text, true);
   stopWatching();
 }
 
 function startWatching() {
   if (SIM) {
-    setBanner('מצב בדיקה: הקישו על המפה כדי לקבוע איפה אתם.');
+    setBanner(t('simMode'));
     return;
   }
   if (!('geolocation' in navigator)) {
-    setBanner('הדפדפן הזה לא נותן מיקום.', true);
+    setBanner(t('noGeolocation'), true);
     return;
   }
   if (watchId !== null) return;
@@ -705,11 +724,11 @@ function showAlarm(className) {
   if (className === undefined) {
     try { className = localStorage.getItem(CLASS_KEY) || null; } catch { className = null; }
   }
-  const nearest = alarmButton('המקלט הקרוב אליי', () => {
+  const nearest = alarmButton(t('nearestShelter'), () => {
     if (position) goToNearestShelter();
     else {
       wantNearestShelter = true;
-      nearest.textContent = 'מחפשים את המיקום שלכם…';
+      nearest.textContent = t('findingYou');
       nearest.disabled = true;
       startWatching();
     }
@@ -718,29 +737,29 @@ function showAlarm(className) {
   if (plan && (plan.first || plan.shelter)) {
     const h = document.createElement('p');
     h.className = 'sub';
-    h.textContent = `לפי חלוקת המקלטים של בית הספר, כיתה ${className}:`;
+    h.textContent = t('planFor', nm(className));
     const steps = document.createElement('ol');
     steps.className = 'steps';
-    for (const [label, place] of [['פינוי ראשוני', plan.first], ['מקלט', plan.shelter]]) {
+    for (const [label, place] of [[t('firstStop'), plan.first], [t('shelter'), plan.shelter]]) {
       if (!place) continue;
       const li = document.createElement('li');
       const text = document.createElement('span');
       text.textContent = `${label}: ${roomTitle(place)}`;
-      li.append(text, alarmButton('מסלול', () => goTo(place), 'primary small'));
+      li.append(text, alarmButton(t('route'), () => goTo(place), 'primary small'));
       steps.append(li);
     }
-    body.append(h, steps, alarmButton('כיתה אחרת', () => showAlarm(null)), nearest);
+    body.append(h, steps, alarmButton(t('otherClass'), () => showAlarm(null)), nearest);
   } else {
     body.append(nearest);
     const classes = alarm ? alarmClasses(alarm) : [];
     if (classes.length) {
       const h = document.createElement('p');
       h.className = 'sub';
-      h.textContent = 'תלמידים: באיזו כיתה אתם עכשיו?';
+      h.textContent = t('whichClass');
       const grid = document.createElement('div');
       grid.className = 'class-grid';
       for (const c of classes) {
-        grid.append(alarmButton(c, () => {
+        grid.append(alarmButton(nm(c), () => {
           try { localStorage.setItem(CLASS_KEY, c); } catch { /* private browsing */ }
           showAlarm(c);
         }));
@@ -749,7 +768,7 @@ function showAlarm(className) {
     }
     const all = document.createElement('details');
     const summary = document.createElement('summary');
-    summary.textContent = 'כל המקלטים';
+    summary.textContent = t('allShelters');
     all.append(summary);
     for (const s of rooms.filter((r) => r.kind === 'shelter')) {
       all.append(alarmButton(roomTitle(s), () => goTo(s), 'list'));
@@ -765,15 +784,68 @@ ui.alarmClose.addEventListener('click', () => { wantNearestShelter = false; ui.a
 
 ui.share.addEventListener('click', async () => {
   const url = location.href;
-  const title = `ניווט אל ${ui.destName.textContent}`;
+  const title = t('shareTitle', ui.destName.textContent);
   try {
     if (navigator.share) await navigator.share({ title, url });
     else {
       await navigator.clipboard.writeText(url);
-      setBanner('הקישור הועתק.');
+      setBanner(t('copied'));
     }
   } catch { /* the user closed the share sheet */ }
 });
+
+// ------------------------------------------------------------ language switch
+
+// Puts every text on the page in the chosen language and turns the page right-to-left for
+// Hebrew, left-to-right for English and Russian. The map, the route and the chosen place stay.
+function setLanguage(lang, remember = true) {
+  tr = translator(lang, names);
+  document.documentElement.lang = tr.lang;
+  document.documentElement.dir = tr.dir;
+  document.title = t('title');
+  document.querySelector('meta[name="description"]')?.setAttribute('content', t('description'));
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-label]')) {
+    el.setAttribute('aria-label', t(el.dataset.i18nLabel));
+    if (el.hasAttribute('title')) el.title = t(el.dataset.i18nLabel);
+  }
+  for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
+  ui.langSelect.value = tr.lang;
+  ui.langCode.textContent = { he: 'עב', en: 'EN', ru: 'RU' }[tr.lang];
+  for (const r of rooms) r.local = searchWords(r);
+  // the texts that depend on the state: the photo credit, the buttons, the chosen place, the walk
+  villagePhoto.options.attribution = t('photoCredit');
+  setBasemap(basemap);
+  if (canRotate) setHeadingUp(headingUp, false);
+  updateButtons();
+  if (destination) {
+    ui.destName.textContent = roomTitle(destination);
+    ui.destSub.textContent = destinationLine(destination);
+    showDetails(destination);
+    if (document.activeElement !== ui.q) ui.q.value = roomTitle(destination);
+    if (position) render();
+    updateMini();
+  }
+  drawRooms();
+  if (!ui.results.hidden) renderResults();
+  if (ui.alarm.open) showAlarm();
+  const url = new URL(location.href);
+  if (tr.lang === 'he') url.searchParams.delete('lang');
+  else url.searchParams.set('lang', tr.lang);
+  history.replaceState(null, '', url);
+  if (remember) {
+    try { localStorage.setItem(LANG_KEY, tr.lang); } catch { /* private browsing */ }
+  }
+}
+
+// The name and description in the chosen language, so English or Russian typing finds places.
+function searchWords(room) {
+  if (tr.lang === 'he') return '';
+  return [room.name, room.owner, room.sub].filter(Boolean).map(nm).join(' ');
+}
+const withWords = (list) => list.map((r) => ({ ...r, local: searchWords(r) }));
+
+ui.langSelect.addEventListener('change', () => setLanguage(ui.langSelect.value));
 
 // ------------------------------------------------------------ start
 
@@ -792,5 +864,5 @@ loadData().then(() => {
   if (SIM) startWatching();
 }).catch((e) => {
   console.error(e);
-  setBanner('לא הצלחנו לטעון את מפת הכפר. בדקו את החיבור ונסו לרענן.', true);
+  setBanner(t('loadFailed'), true);
 });
