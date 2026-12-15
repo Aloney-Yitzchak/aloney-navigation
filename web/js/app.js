@@ -11,7 +11,7 @@
  */
 import {
   loadCampus, roomsFromFirestore, searchRooms, Navigator, LocationSmoother,
-  roundedMetres, minutes, difference, normalize,
+  roundedMetres, minutes, difference, normalize, groupNearby,
 } from './nav.js';
 
 const FIRESTORE_ROOMS =
@@ -25,7 +25,7 @@ const ui = {
   q: $('q'), clear: $('clear'), results: $('results'), banner: $('banner'), locate: $('locate'),
   sheet: $('sheet'), destName: $('dest-name'), destSub: $('dest-sub'), close: $('close'),
   guide: $('guide'), arrow: $('arrow'), instruction: $('instruction'), left: $('left'),
-  start: $('start'), compass: $('compass'), share: $('share'), layers: $('layers'), orient: $('orient'),
+  start: $('start'), stop: $('stop'), hint: $('hint'), compass: $('compass'), share: $('share'), layers: $('layers'), orient: $('orient'),
   arrived: $('arrived'), arrivedName: $('arrived-name'), arrivedOk: $('arrived-ok'),
 };
 
@@ -131,6 +131,13 @@ let routeLine = null;
 let destMarker = null;
 let accuracyCircle = null;
 
+// The chosen room: one green pin, in place of its orange dot.
+const destIcon = L.divIcon({
+  className: 'dest-pin',
+  html: '<svg viewBox="0 0 32 42" aria-hidden="true"><path class="body" d="M16 1C7.7 1 1 7.6 1 15.8 1 27 16 41 16 41s15-14 15-25.2C31 7.6 24.3 1 16 1Z"/><circle class="hole" cx="16" cy="16" r="5.5"/></svg>',
+  iconSize: [32, 42], iconAnchor: [16, 41],
+});
+
 const meIcon = L.divIcon({ className: '', html: '<div class="me"><div class="cone"></div><div class="dot"></div></div>', iconSize: [22, 22] });
 let meMarker = null;
 
@@ -143,17 +150,47 @@ function drawCampus() {
   drawRooms();
 }
 
+// Same order as the panel: the name, then the room number.
+const roomLabel = (room) => (room.name ? `${room.name} · חדר ${room.number}` : `חדר ${room.number}`);
+
+// Rooms closer together than this on the screen become one dot with a count; tapping it
+// zooms in until they come apart. Fully zoomed in, every room has its own dot.
+const groupRadius = (zoom) => (zoom < 19 ? 20 : zoom < 20 ? 12 : 0);
+
 function drawRooms() {
   roomsLayer.clearLayers();
+  if (!graph) return;
+  const zoom = map.getZoom();
+  const points = [];
   for (const room of rooms) {
     const n = graph.node(room.entrance);
     if (!n) continue;
-    L.circleMarker([n.lat, n.lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#F57C00', fillOpacity: 1 })
-      .bindTooltip(`${room.number} · ${room.name}`, { direction: 'top', className: 'room-label' })
-      .on('click', () => choose(room))
-      .addTo(roomsLayer);
+    if (destination && room.number === destination.number) continue;   // the pin shows it
+    const p = map.project([n.lat, n.lng], zoom);
+    points.push({ x: p.x, y: p.y, item: { room, n } });
+  }
+  for (const g of groupNearby(points, groupRadius(zoom))) {
+    if (g.items.length === 1) {
+      const { room, n } = g.items[0];
+      L.circleMarker([n.lat, n.lng], { radius: 7, color: '#fff', weight: 2, fillColor: '#F57C00', fillOpacity: 1 })
+        .bindTooltip(roomLabel(room), { direction: 'top', className: 'room-label' })
+        .on('click', () => choose(room))
+        .addTo(roomsLayer);
+    } else {
+      const count = g.items.length;
+      L.marker(map.unproject([g.x, g.y], zoom), {
+        icon: L.divIcon({ className: '', html: `<div class="room-group">${count}</div>`, iconSize: [30, 30] }),
+        title: `${count} חדרים. הקישו כדי להתקרב`, alt: `${count} חדרים`,
+      })
+        .on('click', () => map.fitBounds(
+          L.latLngBounds(g.items.map(({ n }) => [n.lat, n.lng])),
+          { padding: [90, 90], maxZoom: 20 },
+        ))
+        .addTo(roomsLayer);
+    }
   }
 }
+map.on('zoomend', drawRooms);
 
 function showMe() {
   if (!position) return;
@@ -174,10 +211,15 @@ function showMe() {
 
 // ------------------------------------------------------------ data
 
+const LOADING = 'טוען את מפת הכפר…';
+
 async function loadData() {
+  setBanner(LOADING);
   const res = await fetch('data/campus.json');
+  if (!res.ok) throw new Error(`campus.json: ${res.status}`);
   ({ graph, rooms } = loadCampus(await res.json()));
   drawCampus();
+  if (ui.banner.textContent === LOADING) setBanner(null);
   // newer room names from the database, if it answers (staff edit them in the Android app)
   try {
     const answer = await fetch(FIRESTORE_ROOMS).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
@@ -247,7 +289,8 @@ function choose(room) {
   ui.q.blur();
   const n = graph.node(room.entrance);
   if (destMarker) destMarker.remove();
-  destMarker = L.marker([n.lat, n.lng]).addTo(map);
+  destMarker = L.marker([n.lat, n.lng], { icon: destIcon, interactive: false, zIndexOffset: 500 }).addTo(map);
+  drawRooms();   // takes the room's orange dot away and closes its label
   ui.destName.textContent = room.name || 'חדר ' + room.number;
   ui.destSub.textContent = room.owner && room.owner !== room.name ? `חדר ${room.number} · ${room.owner}` : `חדר ${room.number}`;
   ui.sheet.hidden = false;
@@ -262,9 +305,9 @@ function choose(room) {
     render();
   } else {
     ui.guide.hidden = true;
-    ui.start.hidden = false;
     map.setView([n.lat, n.lng], 18);
   }
+  updateButtons();
   measureSheet();
 }
 
@@ -276,6 +319,8 @@ function cancel() {
   destMarker = routeLine = null;
   ui.sheet.hidden = true;
   document.body.classList.remove('has-sheet');
+  drawRooms();   // the room's orange dot comes back
+  updateButtons();
   ui.q.value = '';
   ui.clear.hidden = true;
   setBanner(null);
@@ -284,6 +329,14 @@ function cancel() {
   history.replaceState(null, '', url);
 }
 ui.close.addEventListener('click', cancel);
+// Ends the walk and closes the panel. The blue dot keeps showing where you are.
+ui.stop.addEventListener('click', cancel);
+
+// "Start" until the location is on; then "Finish navigation" while a room is chosen.
+function updateButtons() {
+  ui.start.hidden = watchId !== null;
+  ui.stop.hidden = !(destination && watchId !== null);
+}
 
 function measureSheet() {
   document.body.style.setProperty('--sheet-h', `${ui.sheet.offsetHeight}px`);
@@ -323,7 +376,7 @@ function render() {
     const left = nav.distanceLeft();
     const g = nav.guidance();
     ui.guide.hidden = false;
-    ui.start.hidden = watchId !== null;
+    updateButtons();
     ui.instruction.textContent = ACTIONS[g.action](roundedMetres(g.metres));
     ui.left.textContent = `נשארו ${roundedMetres(left)} מ' · כ-${minutes(left)} דק' הליכה`;
     updateArrow();
@@ -348,7 +401,8 @@ function updateArrow() {
   const angle = heading === null ? target : difference(heading, target);
   ui.arrow.style.transform = `rotate(${angle}deg)`;
   ui.arrow.classList.toggle('no-heading', heading === null);
-  ui.arrow.title = heading === null ? 'החץ מכוון לפי הצפון של המפה. הפעילו מצפן לחץ שמכוון לפי הטלפון.' : '';
+  ui.hint.hidden = heading !== null;
+  if (!ui.hint.hidden) measureSheet();
 }
 
 function setBanner(text, error = false) {
@@ -401,13 +455,13 @@ function startWatching() {
   if (watchId !== null) return;
   watchId = navigator.geolocation.watchPosition(onPosition, onPositionError,
     { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
-  ui.start.hidden = true;
+  updateButtons();
 }
 
 function stopWatching() {
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
-  ui.start.hidden = false;
+  updateButtons();
 }
 
 ui.start.addEventListener('click', () => {
