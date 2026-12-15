@@ -6,6 +6,7 @@ import {
   distance, bearing, project, difference, CampusGraph, Route, guidance, classify,
   searchRooms, normalizeQuery, compareNumbers, roundedMetres, minutes, LocationSmoother,
   Navigator, loadCampus, roomsFromFirestore, groupNearby, START,
+  roomNumbersOf, placesFromGeoJSON, attachPlaces, mergePlaces, alarmPlan, alarmClasses, nearestShelter,
 } from '../js/nav.js';
 
 const json = JSON.parse(readFileSync(new URL('../data/campus.json', import.meta.url), 'utf8'));
@@ -154,4 +155,96 @@ test('groupNearby joins points that would overlap and keeps far ones apart', () 
   assert.equal(groups[0].x, 5);
   assert.deepEqual(groups[1].items, ['c']);
   assert.deepEqual(groupNearby([], 24), []);
+});
+
+// ------------------------------------------------------------ village places
+
+test('room numbers from a place description', () => {
+  assert.deepEqual(roomNumbersOf('חדר 13ש · כיתות ז׳'), ['ש13']);
+  assert.deepEqual(roomNumbersOf('חדר 22 · צד דרומי'), ['22']);
+  assert.deepEqual(roomNumbersOf('חדרים 64–65 · בין הווילות'), ['64-65', '64', '65']);
+  assert.deepEqual(roomNumbersOf('מבנה מגורים (לא חדר 51 של ט1)'), []);
+  assert.deepEqual(roomNumbersOf(''), []);
+});
+
+test('a place joins the nearest path in the middle, and a route ends on it', () => {
+  const g = new CampusGraph(square, squareEdges);
+  // 10 m west of the middle of path 1 — 4
+  const p = { lat: LAT + dLat / 2, lng: LNG - dLng / 5 };
+  const node = g.attach(p, 'door');
+  assert.equal(node.id, 'door');
+  const route = g.findPath(3, 'door');
+  assert.equal(route.destination().id, 'door');
+  assert.ok(Math.abs(route.length - (50 + 25 + 10)) < 0.5, `length ${route.length}`);
+  assert.ok(g.isConnected());
+});
+
+const geo = {
+  type: 'FeatureCollection',
+  features: [
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [LNG + dLng, LAT + dLat] },
+      properties: { name: 'ז1', sub: 'חדר 13ש', t: 'class', acc: true } },
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [LNG, LAT - dLat / 10] },
+      properties: { name: 'מקלט הכיתות', sub: 'מקלט', t: 'shelter', photo: 's.jpg' } },
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [LNG + dLng, LAT - dLat] },
+      properties: { name: 'מקלט רחוק', t: 'shelter' } },
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [LNG, LAT + dLat] },
+      properties: { name: 'רכזת', sub: 'חדר 7', t: 'office', v: true } },
+  ],
+};
+
+test('places: rooms move to their field spot, the rest are new destinations', () => {
+  const g = new CampusGraph(square, squareEdges);
+  const places = attachPlaces(g, placesFromGeoJSON(geo));
+  const rooms = [
+    { number: 'ש13', name: 'ז1', owner: '', entrance: 4 },
+    { number: '7', name: 'רכזת שכבה', owner: '', entrance: 4 },
+    { number: '9', name: 'ט4', owner: '', entrance: 3 },
+  ];
+  const all = mergePlaces(rooms, places);
+  assert.equal(all.length, 5);
+  const z1 = all.find((r) => r.number === 'ש13');
+  assert.equal(z1.entrance, 'place-0');      // moved to the spot from the field
+  assert.equal(z1.kind, 'class');
+  assert.equal(z1.acc, true);
+  const office = all.find((r) => r.number === '7');
+  assert.equal(office.entrance, 4);          // an approximate spot does not move the room
+  assert.equal(office.approx, true);
+  assert.equal(all.find((r) => r.number === '9').kind, 'class');
+  const shelter = all.find((r) => r.name === 'מקלט הכיתות');
+  assert.equal(shelter.number, '');
+  assert.equal(shelter.key, 'מקלט הכיתות');
+  assert.equal(shelter.photo, 's.jpg');
+  assert.deepEqual(searchRooms(all, 'מקלט').map((r) => r.name), ['מקלט הכיתות', 'מקלט רחוק']);
+  assert.equal(searchRooms(all, 'חדר 13')[0].name, 'ז1');
+});
+
+test('siren: the class plan and the nearest shelter on foot', () => {
+  const g = new CampusGraph(square, squareEdges);
+  const all = mergePlaces([{ number: '9', name: 'ט4', owner: '', entrance: 3 }], attachPlaces(g, placesFromGeoJSON(geo)));
+  const alarm = { shelter: { ט4: 'מקלט רחוק', ז1: 'מקלט הכיתות' }, first: { ט4: 'ז1', 'חדר אחר': 'ט4' } };
+  assert.deepEqual(alarmClasses(alarm), ['ט4', 'ז1', 'חדר אחר']);
+  const plan = alarmPlan(alarm, all, 'ט4');
+  assert.equal(plan.first.name, 'ז1');
+  assert.equal(plan.shelter.name, 'מקלט רחוק');
+  assert.deepEqual(alarmPlan(alarm, all, 'אין כזו'), { first: null, shelter: null });
+  // standing at corner 4: the class shelter is a few metres away, the far one 100 m and more
+  const near = nearestShelter(g, all, square[3]);
+  assert.equal(near.shelter.name, 'מקלט הכיתות');
+  assert.ok(near.route.length < 10);
+});
+
+test('the village places file is valid and every place can be reached', () => {
+  const places = JSON.parse(readFileSync(new URL('../data/places.geojson', import.meta.url), 'utf8'));
+  const { graph: g, rooms } = loadCampus(json);
+  const all = mergePlaces(rooms, attachPlaces(g, placesFromGeoJSON(places)));
+  assert.ok(all.length > rooms.length);
+  const start = rooms[0].entrance;
+  for (const d of all) assert.ok(g.findPath(start, d.entrance), `no path to ${d.name}`);
+  const alarm = JSON.parse(readFileSync(new URL('../data/alarm.json', import.meta.url), 'utf8'));
+  for (const c of alarmClasses(alarm)) {
+    const plan = alarmPlan(alarm, all, c);
+    if (alarm.shelter[c]) assert.ok(plan.shelter, `${c}: shelter ${alarm.shelter[c]} is not on the map`);
+    if (alarm.first[c]) assert.ok(plan.first, `${c}: first stop ${alarm.first[c]} is not on the map`);
+  }
 });
