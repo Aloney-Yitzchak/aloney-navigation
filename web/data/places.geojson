@@ -1,0 +1,1885 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0041985,
+     32.5115301
+    ]
+   },
+   "properties": {
+    "name": "ז1",
+    "sub": "חדר 13ש · כיתות ז׳",
+    "t": "class",
+    "k": "ז 1",
+    "b": "B14",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0041985,
+     32.5115301
+    ]
+   },
+   "properties": {
+    "name": "ז3",
+    "sub": "חדר 12 · כיתות ז׳",
+    "t": "class",
+    "k": "ז 3",
+    "b": "B14",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0044323,
+     32.5115975
+    ]
+   },
+   "properties": {
+    "name": "ז2",
+    "sub": "חדר 19 · כיתות ז׳",
+    "t": "class",
+    "k": "ז 2",
+    "b": "B13",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0044323,
+     32.5115975
+    ]
+   },
+   "properties": {
+    "name": "ז4",
+    "sub": "חדר 18ש · כיתות ז׳",
+    "t": "class",
+    "k": "ז 4",
+    "b": "B13",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0043307,
+     32.5113762
+    ]
+   },
+   "properties": {
+    "name": "ח1",
+    "sub": "חדר 17ש · שורת כיתות ח׳",
+    "t": "class",
+    "k": "ח 1",
+    "b": "B21",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0043307,
+     32.5113762
+    ]
+   },
+   "properties": {
+    "name": "ח2",
+    "sub": "חדר 16ש · שורת כיתות ח׳",
+    "t": "class",
+    "k": "ח 2",
+    "b": "B21",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0043307,
+     32.5113762
+    ]
+   },
+   "properties": {
+    "name": "ח3",
+    "sub": "חדר 15ש · שורת כיתות ח׳",
+    "t": "class",
+    "k": "ח 3",
+    "b": "B21",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0043307,
+     32.5113762
+    ]
+   },
+   "properties": {
+    "name": "ט2",
+    "sub": "חדר 14 · שורת כיתות ח׳",
+    "t": "class",
+    "k": "ט 2",
+    "b": "B21",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0041981,
+     32.5118551
+    ]
+   },
+   "properties": {
+    "name": "ט1",
+    "sub": "חדר 51ש",
+    "t": "class",
+    "k": "ט 1",
+    "b": "B6",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.004318,
+     32.5118479
+    ]
+   },
+   "properties": {
+    "name": "ט3",
+    "sub": "חדר 53 · צמוד ממזרח לט1",
+    "t": "class",
+    "k": "ט 3",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0039753,
+     32.5115245
+    ]
+   },
+   "properties": {
+    "name": "ט4",
+    "sub": "חדר 9ש · יחד עם חדר מחשבים 8",
+    "t": "class",
+    "k": "ט 4",
+    "b": "B15",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0039753,
+     32.5115245
+    ]
+   },
+   "properties": {
+    "name": "חדר מחשבים 8",
+    "sub": "חדר 8 · ליד ט4",
+    "t": "class",
+    "k": "מחשבים מחשב 8",
+    "b": "B15",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0044379,
+     32.5118421
+    ]
+   },
+   "properties": {
+    "name": "מעבדת מדעים",
+    "sub": "חדר 38",
+    "t": "class",
+    "k": "מעבדה מדעים כימיה ביולוגיה פיזיקה 38",
+    "b": "B5",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.004752,
+     32.511819
+    ]
+   },
+   "properties": {
+    "name": "יא1",
+    "sub": "חדר 34ש",
+    "t": "class",
+    "k": "יא 1",
+    "b": "B3",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0047898,
+     32.5118084
+    ]
+   },
+   "properties": {
+    "name": "י1",
+    "sub": "חדר 36ש · בחלק המזרחי, ליד יא1",
+    "t": "class",
+    "k": "י 1",
+    "b": "B3",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0046021,
+     32.5121509
+    ]
+   },
+   "properties": {
+    "name": "י2",
+    "sub": "חדר 46ש",
+    "t": "class",
+    "k": "י 2",
+    "b": "B1",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0046021,
+     32.5121509
+    ]
+   },
+   "properties": {
+    "name": "י5",
+    "sub": "חדר 42",
+    "t": "class",
+    "k": "י 5",
+    "b": "B1",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0046021,
+     32.5121509
+    ]
+   },
+   "properties": {
+    "name": "רכז שכבה י",
+    "sub": "חדר 43",
+    "t": "office",
+    "k": "רכז י",
+    "b": "B1",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0046021,
+     32.5121509
+    ]
+   },
+   "properties": {
+    "name": "התאמות, הערכה ומדידה",
+    "sub": "חדר 44",
+    "t": "office",
+    "k": "התאמות הערכה מדידה בחינות",
+    "b": "B1",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0046021,
+     32.5121509
+    ]
+   },
+   "properties": {
+    "name": "טלי תורג׳מן – יועצת",
+    "sub": "חדר 45",
+    "t": "office",
+    "k": "יועצת טלי ייעוץ",
+    "b": "B1",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.004617,
+     32.5119891
+    ]
+   },
+   "properties": {
+    "name": "י4",
+    "sub": "חדר 40 · הכיתה הדרומית, כניסה ממערב",
+    "t": "class",
+    "k": "י 4",
+    "b": "B4",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.004617,
+     32.5119891
+    ]
+   },
+   "properties": {
+    "name": "י3",
+    "sub": "חדר 41 · הכיתה הצפונית, כניסה ממערב",
+    "t": "class",
+    "k": "י 3",
+    "b": "B4",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.004911,
+     32.511872
+    ]
+   },
+   "properties": {
+    "name": "י6",
+    "sub": "חדר 47",
+    "t": "class",
+    "k": "י 6",
+    "b": "B2",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.004911,
+     32.511872
+    ]
+   },
+   "properties": {
+    "name": "יא3",
+    "sub": "חדר 48",
+    "t": "class",
+    "k": "יא 3",
+    "b": "B2",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0048818,
+     32.511597
+    ]
+   },
+   "properties": {
+    "name": "חדר שהייה",
+    "sub": "חדר 27 · אגף י״א, הכי דרומי",
+    "t": "office",
+    "k": "שהייה",
+    "b": "B11",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0048818,
+     32.511621
+    ]
+   },
+   "properties": {
+    "name": "יא2",
+    "sub": "חדר 28 · אגף י״א, 2 מדרום",
+    "t": "class",
+    "k": "יא 2",
+    "b": "B11",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0048818,
+     32.5116449
+    ]
+   },
+   "properties": {
+    "name": "עדן – מנהלת חט״ע",
+    "sub": "חדר 29 · אגף י״א, 3 מדרום",
+    "t": "office",
+    "k": "עדן מנהלת חטיבה עליונה",
+    "b": "B11",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0048818,
+     32.5116689
+    ]
+   },
+   "properties": {
+    "name": "אולפן",
+    "sub": "חדר 30 · אגף י״א, 4 מדרום",
+    "t": "class",
+    "k": "אולפן עברית",
+    "b": "B11",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0048817,
+     32.5116928
+    ]
+   },
+   "properties": {
+    "name": "יא6",
+    "sub": "חדר 31 · אגף י״א, 5 מדרום",
+    "t": "class",
+    "k": "יא 6",
+    "b": "B11",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0048817,
+     32.5117168
+    ]
+   },
+   "properties": {
+    "name": "נטע – רכזת ייעוץ",
+    "sub": "חדר 32 · אגף י״א, 6 מדרום",
+    "t": "office",
+    "k": "נטע יועצת ייעוץ",
+    "b": "B11",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0048817,
+     32.5117408
+    ]
+   },
+   "properties": {
+    "name": "שרון – רכזת שכבה יא",
+    "sub": "חדר 33 · אגף י״א, הכי צפוני",
+    "t": "office",
+    "k": "שרון רכזת יא",
+    "b": "B11",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0052431,
+     32.5115949
+    ]
+   },
+   "properties": {
+    "name": "יא5",
+    "sub": "חדר 55 · מתחם הווילות",
+    "t": "class",
+    "k": "יא 5 וילות",
+    "b": "B10",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0052431,
+     32.5115949
+    ]
+   },
+   "properties": {
+    "name": "יב5",
+    "sub": "חדר 56ש · מתחם הווילות",
+    "t": "class",
+    "k": "יב 5 וילות",
+    "b": "B10",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0054669,
+     32.5115729
+    ]
+   },
+   "properties": {
+    "name": "חדרים 70–71",
+    "sub": "מבנה חדש במתחם הווילות",
+    "t": "class",
+    "k": "70 71 וילות",
+    "acc": true,
+    "note": "השימוש בחדרים לא ידוע עדיין",
+    "v": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0053052,
+     32.5114219
+    ]
+   },
+   "properties": {
+    "name": "יב2",
+    "sub": "חדר 57 · מתחם הווילות",
+    "t": "class",
+    "k": "יב 2 וילות",
+    "b": "B19",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0053052,
+     32.5114219
+    ]
+   },
+   "properties": {
+    "name": "מורן פטימר – סגנית שש־שנתי",
+    "sub": "חדר 58 · מתחם הווילות",
+    "t": "office",
+    "k": "מורן סגנית",
+    "b": "B19",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0053052,
+     32.5114219
+    ]
+   },
+   "properties": {
+    "name": "אורית – יועצת",
+    "sub": "חדר 59 · מתחם הווילות",
+    "t": "office",
+    "k": "אורית יועצת ייעוץ",
+    "b": "B19",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0054569,
+     32.5114371
+    ]
+   },
+   "properties": {
+    "name": "יב3",
+    "sub": "חדר 60ש · מתחם הווילות",
+    "t": "class",
+    "k": "יב 3 וילות",
+    "b": "B18",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0054569,
+     32.5114371
+    ]
+   },
+   "properties": {
+    "name": "יא4",
+    "sub": "חדר 61 · מתחם הווילות",
+    "t": "class",
+    "k": "יא 4 וילות",
+    "b": "B18",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0054883,
+     32.5114371
+    ]
+   },
+   "properties": {
+    "name": "חינוך חברתי",
+    "sub": "חדר 62 · צד מזרחי של הווילה",
+    "t": "office",
+    "k": "חינוך חברתי נעם",
+    "b": "B18",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0054883,
+     32.5114371
+    ]
+   },
+   "properties": {
+    "name": "רכז שכבה יב",
+    "sub": "חדר 63 · צד מזרחי של הווילה",
+    "t": "office",
+    "k": "רכז יב",
+    "b": "B18",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0057719,
+     32.5114151
+    ]
+   },
+   "properties": {
+    "name": "יב4",
+    "sub": "חדר 66 · מתחם הווילות",
+    "t": "class",
+    "k": "יב 4 וילות",
+    "b": "B17",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0057719,
+     32.5114151
+    ]
+   },
+   "properties": {
+    "name": "יב6",
+    "sub": "חדר 67 · מתחם הווילות",
+    "t": "class",
+    "k": "יב 6 וילות",
+    "b": "B17",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0057719,
+     32.5114151
+    ]
+   },
+   "properties": {
+    "name": "ענת אברהם וטיפול",
+    "sub": "ליד יב6",
+    "t": "office",
+    "k": "טיפול ענת",
+    "b": "B17",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0056938,
+     32.5115181
+    ]
+   },
+   "properties": {
+    "name": "יב1",
+    "sub": "חדר 72 · מבנה חדש, צד דרומי",
+    "t": "class",
+    "k": "יב 1",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.005719,
+     32.5115181
+    ]
+   },
+   "properties": {
+    "name": "חדרי תקשורת ועריכה",
+    "sub": "חדרים 73–74 · מבנה חדש, צד מזרחי",
+    "t": "class",
+    "k": "תקשורת עריכה 73 74",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.004682,
+     32.5113289
+    ]
+   },
+   "properties": {
+    "name": "חדר אנגלית",
+    "sub": "חדר 22 · צד דרומי",
+    "t": "class",
+    "k": "אנגלית 22",
+    "b": "B20",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.004682,
+     32.5113289
+    ]
+   },
+   "properties": {
+    "name": "חדר הכלה",
+    "sub": "חדר 21 · צד מזרחי",
+    "t": "class",
+    "k": "הכלה 21",
+    "b": "B20",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0049681,
+     32.5114389
+    ]
+   },
+   "properties": {
+    "name": "צוות אנגלית",
+    "sub": "חדר 24 · צמוד למקלט",
+    "t": "office",
+    "k": "מורי אנגלית 24",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0049681,
+     32.5114389
+    ]
+   },
+   "properties": {
+    "name": "צוות מתמטיקה",
+    "sub": "חדר 25 · צמוד למקלט",
+    "t": "office",
+    "k": "מורי מתמטיקה 25",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0047468,
+     32.5114687
+    ]
+   },
+   "properties": {
+    "name": "חדר מורים ומזכירות",
+    "sub": "חדר 23 · באותו מבנה: משרדי נדב ורון ומזכירות בית הספר",
+    "t": "office",
+    "k": "מורים מזכירות נדב רון מנהל",
+    "b": "B12",
+    "acc": false,
+    "note": "בכניסה למבנה יש 2 מדרגות",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003699,
+     32.5114821
+    ]
+   },
+   "properties": {
+    "name": "אילנה – רכזת בוגרים ובגרויות",
+    "sub": "חדר 1",
+    "t": "office",
+    "k": "אילנה בגרויות בוגרים",
+    "b": "B16",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003699,
+     32.5114821
+    ]
+   },
+   "properties": {
+    "name": "חדר מחשבים 2",
+    "sub": "חדר 2",
+    "t": "class",
+    "k": "מחשבים מחשב 2",
+    "b": "B16",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003699,
+     32.5114821
+    ]
+   },
+   "properties": {
+    "name": "כיתת עברית / נעל״ה",
+    "sub": "חדר 3",
+    "t": "class",
+    "k": "עברית נעלה",
+    "b": "B16",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003907,
+     32.511452
+    ]
+   },
+   "properties": {
+    "name": "הילה בונן – רכזת שכבה ח",
+    "sub": "חדר 4 · שורת משרדי הרכזים",
+    "t": "office",
+    "k": "הילה רכזת ח",
+    "acc": true,
+    "v": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0039353,
+     32.511452
+    ]
+   },
+   "properties": {
+    "name": "נעה באומל – רכזת שכבה ט",
+    "sub": "חדר 5 · שורת משרדי הרכזים",
+    "t": "office",
+    "k": "נעה רכזת ט",
+    "acc": true,
+    "v": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0039637,
+     32.5114521
+    ]
+   },
+   "properties": {
+    "name": "כליל קרמון – רכז שכבה ז",
+    "sub": "חדר 6 · שורת משרדי הרכזים",
+    "t": "office",
+    "k": "כליל רכז ז",
+    "acc": true,
+    "v": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0041981,
+     32.5118551
+    ]
+   },
+   "properties": {
+    "name": "רכזות פדגוגיות – שני ואיילת",
+    "sub": "חדר 50 · באותו מבנה עם ט1",
+    "t": "office",
+    "k": "שני איילת פדגוגית",
+    "b": "B6",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.004318,
+     32.5118479
+    ]
+   },
+   "properties": {
+    "name": "יוסי – מחשבים והגברה",
+    "sub": "באותו מבנה עם ט3",
+    "t": "office",
+    "k": "יוסי מחשבים הגברה",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0046241,
+     32.5109999
+    ]
+   },
+   "properties": {
+    "name": "המועדון המרכזי",
+    "sub": "חדר 20",
+    "t": "service",
+    "k": "מועדון",
+    "b": "B27",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0045899,
+     32.51073
+    ]
+   },
+   "properties": {
+    "name": "מרכז הלמידה",
+    "t": "service",
+    "k": "למידה",
+    "b": "B33",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0042519,
+     32.5107001
+    ]
+   },
+   "properties": {
+    "name": "חדר אוכל",
+    "t": "service",
+    "k": "אוכל ארוחה",
+    "b": "B35",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0033251,
+     32.5110324
+    ]
+   },
+   "properties": {
+    "name": "משרדי הכפר",
+    "t": "service",
+    "k": "הנהלת הכפר",
+    "b": "B28",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003631,
+     32.5099965
+    ]
+   },
+   "properties": {
+    "name": "משרדי הפנימייה, מאפייה ובית כנסת",
+    "t": "service",
+    "k": "פנימייה מאפייה בית כנסת",
+    "b": "B46",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0030519,
+     32.5096663
+    ]
+   },
+   "properties": {
+    "name": "בית המוסיקה",
+    "t": "class",
+    "k": "מוסיקה מוזיקה",
+    "b": "B55",
+    "acc": true,
+    "note": "ייתכן שזה מבנה אחר – בבדיקה",
+    "v": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0031319,
+     32.5094464
+    ]
+   },
+   "properties": {
+    "name": "סדנת אומנות ומייקרים",
+    "t": "class",
+    "k": "אומנות אמנות מייקרים",
+    "b": "B61",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0026834,
+     32.5094043
+    ]
+   },
+   "properties": {
+    "name": "מרפאה",
+    "t": "service",
+    "k": "אחות מרפאה",
+    "b": "B62",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0048107,
+     32.5099136
+    ]
+   },
+   "properties": {
+    "name": "משרדי עו״סים",
+    "t": "service",
+    "k": "עובדת סוציאלית",
+    "b": "B43",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0038254,
+     32.5120448
+    ]
+   },
+   "properties": {
+    "name": "אולם ספורט ותרבות",
+    "t": "sport",
+    "k": "אולם ספורט חינוך גופני",
+    "b": "B8",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0036254,
+     32.5110881
+    ]
+   },
+   "properties": {
+    "name": "ספרייה – בית יחיאל",
+    "sub": "קומה עליונה · כניסות בצפון־מזרח ובדרום־מערב",
+    "t": "service",
+    "k": "ספרייה בית יחיאל",
+    "acc": false,
+    "note": "יש מדרגות ואין מעלית",
+    "photo": "beit-yechiel-se.jpg",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003682,
+     32.511136
+    ]
+   },
+   "properties": {
+    "name": "מקלט בית יחיאל",
+    "sub": "מתחת לבית יחיאל · כניסה מתחת למדרגות עם מעקה הזכוכית, וכניסה בפינה הצפון־מזרחית · לפי חלוקת תשפ״ז: ז׳1–4, י׳1–3",
+    "t": "shelter",
+    "k": "מקלט ממד",
+    "photo": "beit-yechiel-ne.jpg",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.005059,
+     32.511395
+    ]
+   },
+   "properties": {
+    "name": "מקלט בית הספר",
+    "sub": "צמוד לחדרי צוות אנגלית ומתמטיקה · לפי חלוקת תשפ״ז: ח׳1–3, י״א1–6",
+    "t": "shelter",
+    "k": "מקלט ממד",
+    "photo": "shelter-school.jpg",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0044881,
+     32.5113161
+    ]
+   },
+   "properties": {
+    "name": "שירותים",
+    "sub": "שירותי בנות (דלת 76) ודלת נוספת · ליד כיתות ח׳",
+    "t": "toilet",
+    "k": "שירותים",
+    "photo": "toilets-new.jpg",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0056051,
+     32.5114119
+    ]
+   },
+   "properties": {
+    "name": "שירותים – מתחם הווילות",
+    "sub": "חדרים 64–65 · בין הווילות",
+    "t": "toilet",
+    "k": "שירותים וילות",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0055301,
+     32.5119831
+    ]
+   },
+   "properties": {
+    "name": "אנדרטת הזיכרון",
+    "sub": "לנופלי בית הספר והכפר",
+    "t": "landmark",
+    "k": "אנדרטה זיכרון",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0042919,
+     32.5119161
+    ]
+   },
+   "properties": {
+    "name": "החממה",
+    "sub": "כיתת מגמת חקלאות · בצד הצפוני של החצר",
+    "t": "class",
+    "k": "חממה חקלאות",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003892,
+     32.5125719
+    ]
+   },
+   "properties": {
+    "name": "כיתת פל״א ביער",
+    "sub": "שביל עפר כ־35 מ׳ צפונה מאולם הספורט",
+    "t": "class",
+    "k": "פלא יער",
+    "acc": false,
+    "note": "השביל לא נגיש לכיסא גלגלים: עפר, סלעים וסבכת ברזל בכניסה",
+    "photo": "pla-trailhead.jpg",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0034401,
+     32.5121111
+    ]
+   },
+   "properties": {
+    "name": "מתקני כושר",
+    "t": "sport",
+    "k": "כושר",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003702,
+     32.5119061
+    ]
+   },
+   "properties": {
+    "name": "מגרש כדורסל",
+    "t": "sport",
+    "k": "כדורסל מגרש",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0033001,
+     32.5119061
+    ]
+   },
+   "properties": {
+    "name": "מגרש קטרגל",
+    "sub": "ממערב למגרש הכדורסל",
+    "t": "sport",
+    "k": "קטרגל כדורגל מגרש",
+    "v": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0030999,
+     32.51205
+    ]
+   },
+   "properties": {
+    "name": "מגרשי טניס",
+    "t": "sport",
+    "k": "טניס",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0053,
+     32.51056
+    ]
+   },
+   "properties": {
+    "name": "בריכה",
+    "t": "sport",
+    "k": "בריכה שחייה",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0055,
+     32.5098999
+    ]
+   },
+   "properties": {
+    "name": "מגרש הדשא",
+    "t": "sport",
+    "k": "דשא כדורגל מגרש",
+    "v": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0025599,
+     32.5116001
+    ]
+   },
+   "properties": {
+    "name": "שער ראשי",
+    "sub": "הכניסה לכפר מהכביש · ליד תחנת האוטובוס",
+    "t": "landmark",
+    "k": "שער כניסה ראשית אוטובוס",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0022342,
+     32.508632
+    ]
+   },
+   "properties": {
+    "name": "שער 4",
+    "sub": "שער בדרום־מערב הכפר · ליד חניית שמורת אלוני יצחק",
+    "t": "landmark",
+    "k": "שער 4 כניסה דרום",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003157,
+     32.5100901
+    ]
+   },
+   "properties": {
+    "name": "בית רובין – מוסיקה",
+    "sub": "חדרי מוסיקה",
+    "t": "class",
+    "k": "בית רובין מוסיקה מוזיקה",
+    "acc": true,
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003678,
+     32.509787
+    ]
+   },
+   "properties": {
+    "name": "בית צראל",
+    "sub": "מבנה מגורים בפנימייה",
+    "t": "landmark",
+    "k": "צראל מגורים פנימייה ביתן",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.005721,
+     32.5110911
+    ]
+   },
+   "properties": {
+    "name": "ביתן החאן",
+    "sub": "מבנה מגורים בפנימייה",
+    "t": "landmark",
+    "k": "חאן ביתן מגורים פנימייה",
+    "b": "B24",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0041069,
+     32.5101371
+    ]
+   },
+   "properties": {
+    "name": "בית גולמינץ",
+    "t": "landmark",
+    "k": "גולמינץ",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0047159,
+     32.5103549
+    ]
+   },
+   "properties": {
+    "name": "ביתן מגבית",
+    "sub": "מבנה מגורים בפנימייה",
+    "t": "landmark",
+    "k": "מגבית ביתן מגורים פנימייה",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.005022,
+     32.5107889
+    ]
+   },
+   "properties": {
+    "name": "מקלט ברגסון",
+    "sub": "מקלט לפי חלוקת תשפ״ז: ט׳1–4, י״ב1–6",
+    "t": "shelter",
+    "k": "מקלט ברגסון ממד",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0052621,
+     32.511066
+    ]
+   },
+   "properties": {
+    "name": "מבנה 51 – מגורים",
+    "sub": "מבנה מגורים בפנימייה (לא חדר 51 של ט1)",
+    "t": "landmark",
+    "k": "מבנה 51 מגורים פנימייה",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.002934,
+     32.5091781
+    ]
+   },
+   "properties": {
+    "name": "מבנה קלור",
+    "sub": "מבנה מגורים בפנימייה",
+    "t": "landmark",
+    "k": "קלור מגורים פנימייה",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0029631,
+     32.5088789
+    ]
+   },
+   "properties": {
+    "name": "מכבסה וחנות יד שנייה",
+    "sub": "ליד מבנה קלור",
+    "t": "service",
+    "k": "מכבסה כביסה חנות יד2 יד שניה בגדים",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0046119,
+     32.5094099
+    ]
+   },
+   "properties": {
+    "name": "מבנה רש״י",
+    "sub": "מבנה מגורים בפנימייה",
+    "t": "landmark",
+    "k": "רשי מגורים פנימייה",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.002398,
+     32.509203
+    ]
+   },
+   "properties": {
+    "name": "סטון ב׳",
+    "sub": "מבנה מגורים בפנימייה",
+    "t": "landmark",
+    "k": "סטון ב מגורים פנימייה",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0047468,
+     32.5114687
+    ]
+   },
+   "properties": {
+    "name": "נדב דותן – מנהל חטיבת הנעורים",
+    "sub": "משרד במבנה חדר המורים (חדר 23)",
+    "t": "office",
+    "k": "נדב מנהל חטיבת הנעורים",
+    "b": "B12",
+    "acc": false,
+    "note": "בכניסה למבנה יש 2 מדרגות",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0047468,
+     32.5114687
+    ]
+   },
+   "properties": {
+    "name": "רון חי – מנהל שש־שנתי",
+    "sub": "משרד במבנה חדר המורים (חדר 23)",
+    "t": "office",
+    "k": "רון מנהל שש שנתי",
+    "b": "B12",
+    "acc": false,
+    "note": "בכניסה למבנה יש 2 מדרגות",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0047468,
+     32.5114687
+    ]
+   },
+   "properties": {
+    "name": "מזכירות בית הספר – אורנה ועדי",
+    "sub": "במבנה חדר המורים (חדר 23)",
+    "t": "office",
+    "k": "מזכירות אורנה עדי",
+    "b": "B12",
+    "acc": false,
+    "note": "בכניסה למבנה יש 2 מדרגות",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.003678,
+     32.509787
+    ]
+   },
+   "properties": {
+    "name": "מקלט בית צראל",
+    "sub": "מקלט לפי חלוקת תשפ״ז: י׳4–6",
+    "t": "shelter",
+    "k": "מקלט ממד בית צראל",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.0046119,
+     32.5094099
+    ]
+   },
+   "properties": {
+    "name": "מקלט רש״י",
+    "sub": "מקלט",
+    "t": "shelter",
+    "k": "מקלט ממד מבנה רש״י",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.002934,
+     32.5091781
+    ]
+   },
+   "properties": {
+    "name": "מקלט קלור",
+    "sub": "מקלט",
+    "t": "shelter",
+    "k": "מקלט ממד מבנה קלור",
+    "v": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35.002398,
+     32.509203
+    ]
+   },
+   "properties": {
+    "name": "מקלט סטון ב׳",
+    "sub": "מקלט",
+    "t": "shelter",
+    "k": "מקלט ממד סטון ב׳",
+    "v": false
+   }
+  }
+ ]
+}

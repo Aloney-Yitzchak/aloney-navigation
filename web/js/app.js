@@ -3,7 +3,7 @@
  *
  * Positions come from the browser (navigator.geolocation), the heading from the compass
  * (deviceorientation events: iPhone asks permission on a tap, Android does not).
- * Add ?to=<room number> to the address to open the page with a room already chosen
+ * Add ?to=<room number or place name> to the address to open the page with a place already chosen
  * (for QR codes), ?view=satellite to open on the satellite photos, and ?sim=1 to set "your position" by tapping the map (for testing
  * at a desk).
  *
@@ -12,6 +12,7 @@
 import {
   loadCampus, roomsFromFirestore, searchRooms, Navigator, LocationSmoother,
   roundedMetres, minutes, difference, normalize, groupNearby,
+  placesFromGeoJSON, attachPlaces, mergePlaces, alarmPlan, alarmClasses, nearestShelter,
 } from './nav.js';
 
 const FIRESTORE_ROOMS =
@@ -28,11 +29,30 @@ const ui = {
   guide: $('guide'), arrow: $('arrow'), instruction: $('instruction'), left: $('left'),
   start: $('start'), stop: $('stop'), hint: $('hint'), compass: $('compass'), share: $('share'), layers: $('layers'), orient: $('orient'),
   arrived: $('arrived'), arrivedName: $('arrived-name'), arrivedOk: $('arrived-ok'),
+  destInfo: $('dest-info'), destPhoto: $('dest-photo'),
+  sos: $('sos'), alarm: $('alarm'), alarmBody: $('alarm-body'), alarmClose: $('alarm-close'),
 };
 
+// The kinds of places, as on the other teacher's map (data/places.geojson, field t).
+const KINDS = {
+  class: { label: 'כיתה', color: '#0E5B45' },
+  office: { label: 'צוות ומשרדים', color: '#6D28D9' },
+  service: { label: 'שירותי הכפר', color: '#B45309' },
+  shelter: { label: 'מקלט', color: '#D62828' },
+  toilet: { label: 'שירותים', color: '#0369A1' },
+  sport: { label: 'ספורט', color: '#15803D' },
+  landmark: { label: 'מבנים וציוני דרך', color: '#57534E' },
+  room: { label: 'חדר', color: '#F57C00' },
+};
+const kindOf = (d) => KINDS[d.kind] || KINDS.room;
+// The search's quick choices when nothing is typed yet: one tap lists a whole kind.
+const CHIPS = ['class', 'office', 'toilet', 'service', 'sport', 'shelter', 'landmark'];
+
 let graph = null;
-let rooms = [];
-let destination = null;      // the chosen room
+let rooms = [];              // every place to go to: the rooms and the village places
+let places = [];             // data/places.geojson, joined to the paths
+let alarm = null;            // data/alarm.json: the school's siren plan, by class
+let destination = null;      // the chosen place
 let nav = null;              // Navigator while walking
 let position = null;         // smoothed {lat, lng}
 let accuracy = null;
@@ -53,15 +73,24 @@ const map = L.map('map', {
 // satellite photos (Esri World Imagery, free with the credit line below). The choice is
 // remembered on the phone. Esri's photos are kept at zoom 18 and enlarged beyond it,
 // because some places have no sharper photos and would show an empty tile.
+// Inside the village the satellite view shows a sharper aerial photo (GovMap, the Survey of
+// Israel), placed by its corners from the other teacher's georef.json; Esri fills the rest.
+const VILLAGE_PHOTO_BOUNDS = [[32.5078700, 35.0020155], [32.5128744, 35.0069257]];
 const BASEMAPS = {
   map: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 20, maxNativeZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }),
-  satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 20, maxNativeZoom: 18,
-    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
-  }),
+  satellite: L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 20, maxNativeZoom: 18,
+      attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+    }),
+    L.imageOverlay('img/sat.jpg', VILLAGE_PHOTO_BOUNDS, {
+      interactive: false, className: 'village-photo',
+      attribution: 'תצ״א הכפר: GovMap, המרכז למיפוי ישראל',
+    }),
+  ]),
 };
 const BASEMAP_KEY = 'aloney-nav-basemap';
 let basemap = null;
@@ -152,7 +181,11 @@ function drawCampus() {
 }
 
 // Same order as the panel: the name, then the room number.
-const roomLabel = (room) => (room.name ? `${room.name} · חדר ${room.number}` : `חדר ${room.number}`);
+const roomLabel = (room) => {
+  if (!room.number) return room.name;
+  return room.name ? `${room.name} · חדר ${room.number}` : `חדר ${room.number}`;
+};
+const roomTitle = (room) => room.name || `חדר ${room.number}`;
 
 // Rooms closer together than this on the screen become one dot with a count; tapping it
 // zooms in until they come apart. Fully zoomed in, every room has its own dot.
@@ -166,14 +199,15 @@ function drawRooms() {
   for (const room of rooms) {
     const n = graph.node(room.entrance);
     if (!n) continue;
-    if (destination && room.number === destination.number) continue;   // the pin shows it
+    if (destination && room.key === destination.key) continue;   // the pin shows it
     const p = map.project([n.lat, n.lng], zoom);
     points.push({ x: p.x, y: p.y, item: { room, n } });
   }
   for (const g of groupNearby(points, groupRadius(zoom))) {
     if (g.items.length === 1) {
       const { room, n } = g.items[0];
-      L.circleMarker([n.lat, n.lng], { radius: 7, color: '#fff', weight: 2, fillColor: '#F57C00', fillOpacity: 1 })
+      const shelter = room.kind === 'shelter';
+      L.circleMarker([n.lat, n.lng], { radius: shelter ? 9 : 7, color: '#fff', weight: 2, fillColor: kindOf(room).color, fillOpacity: 1 })
         .bindTooltip(roomLabel(room), { direction: 'top', className: 'room-label' })
         .on('click', () => choose(room))
         .addTo(roomsLayer);
@@ -181,7 +215,7 @@ function drawRooms() {
       const count = g.items.length;
       L.marker(map.unproject([g.x, g.y], zoom), {
         icon: L.divIcon({ className: '', html: `<div class="room-group">${count}</div>`, iconSize: [30, 30] }),
-        title: `${count} חדרים. הקישו כדי להתקרב`, alt: `${count} חדרים`,
+        title: `${count} מקומות. הקישו כדי להתקרב`, alt: `${count} מקומות`,
       })
         .on('click', () => map.fitBounds(
           L.latLngBounds(g.items.map(({ n }) => [n.lat, n.lng])),
@@ -218,7 +252,18 @@ async function loadData() {
   setBanner(LOADING);
   const res = await fetch('data/campus.json');
   if (!res.ok) throw new Error(`campus.json: ${res.status}`);
-  ({ graph, rooms } = loadCampus(await res.json()));
+  let campusRooms;
+  ({ graph, rooms: campusRooms } = loadCampus(await res.json()));
+  // The village places (buildings, offices, shelters, sport) with their spots from the field,
+  // and the siren plan. Without them the page still works with the rooms alone.
+  const [geo, plan] = await Promise.all([
+    fetch('data/places.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch('data/alarm.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ]);
+  places = geo ? attachPlaces(graph, placesFromGeoJSON(geo)) : [];
+  alarm = plan;
+  rooms = mergePlaces(campusRooms, places);
+  ui.sos.hidden = !rooms.some((r) => r.kind === 'shelter');
   drawCampus();
   if (ui.banner.textContent === LOADING) setBanner(null);
   // newer room names from the database, if it answers (staff edit them in the Android app)
@@ -226,7 +271,8 @@ async function loadData() {
     const answer = await fetch(FIRESTORE_ROOMS).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
     const live = roomsFromFirestore(answer).filter((r) => graph.node(r.entrance));
     if (live.length > 0) {
-      rooms = live;
+      rooms = mergePlaces(live, places);
+      if (destination) destination = rooms.find((r) => r.key === destination.key) || destination;
       drawRooms();
     }
   } catch (e) {
@@ -236,15 +282,39 @@ async function loadData() {
 
 // ------------------------------------------------------------ search
 
+let chip = null;   // the kind listed when nothing is typed, or null
+
 function renderResults() {
   const text = ui.q.value;
   ui.clear.hidden = text === '';
-  if (document.activeElement !== ui.q && text === '') {
+  if (document.activeElement !== ui.q && text === '' && !chip) {
     ui.results.hidden = true;
     return;
   }
-  const found = searchRooms(rooms, text).slice(0, 40);
   ui.results.innerHTML = '';
+  if (text === '') {
+    const row = document.createElement('li');
+    row.className = 'chips';
+    for (const kind of CHIPS) {
+      if (!rooms.some((r) => r.kind === kind)) continue;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = KINDS[kind].label;
+      b.style.setProperty('--kind', KINDS[kind].color);
+      b.setAttribute('aria-pressed', String(chip === kind));
+      // pointerdown keeps the search box focused, so the list does not close under the finger
+      b.addEventListener('pointerdown', (e) => e.preventDefault());
+      b.addEventListener('click', () => { chip = chip === kind ? null : kind; renderResults(); });
+      row.append(b);
+    }
+    ui.results.append(row);
+    if (!chip) {
+      ui.results.hidden = false;
+      return;
+    }
+  }
+  const found = (text === '' ? rooms.filter((r) => r.kind === chip)
+    .sort((a, b) => a.name.localeCompare(b.name, 'he')) : searchRooms(rooms, text)).slice(0, 60);
   if (found.length === 0) {
     const li = document.createElement('li');
     li.className = 'empty';
@@ -257,8 +327,17 @@ function renderResults() {
     const num = document.createElement('span');
     num.className = 'num';
     num.textContent = room.number;
+    num.style.setProperty('--kind', kindOf(room).color);
+    if (!room.number) num.classList.add('dot');
     const name = document.createElement('span');
-    name.textContent = room.name || 'חדר ' + room.number;
+    name.className = 'name';
+    name.textContent = roomTitle(room);
+    const more = room.sub || (room.kind !== 'room' ? kindOf(room).label : '');
+    if (more) {
+      const small = document.createElement('small');
+      small.textContent = more;
+      name.append(small);
+    }
     li.append(num, name);
     li.addEventListener('click', () => choose(room));
     ui.results.append(li);
@@ -274,8 +353,10 @@ ui.q.addEventListener('keydown', (e) => {
     if (first) choose(first);
   }
 });
+ui.q.addEventListener('blur', () => { chip = null; });
 ui.clear.addEventListener('click', () => { ui.q.value = ''; renderResults(); ui.q.focus(); });
 map.on('click', (e) => {
+  chip = null;
   ui.results.hidden = true;
   ui.q.blur();
   if (SIM) onPosition({ coords: { latitude: e.latlng.lat, longitude: e.latlng.lng, accuracy: 5 }, timestamp: Date.now() }, true);
@@ -283,23 +364,56 @@ map.on('click', (e) => {
 
 // ------------------------------------------------------------ choosing a room
 
+// Under the name: the room number, who sits there and where it is in the building.
+function destinationLine(room) {
+  const parts = [];
+  if (room.number) parts.push(`חדר ${room.number}`);
+  else parts.push(kindOf(room).label);
+  if (room.owner && room.owner !== room.name) parts.push(room.owner);
+  if (room.sub && !/^חדר(ים)?\s/.test(room.sub)) parts.push(room.sub);
+  return parts.join(' · ');
+}
+
+// Wheelchair access, a note for the way in, an "approximate spot" warning and the photo
+// of the entrance, when the village places give them.
+function showDetails(room) {
+  const lines = [];
+  if (room.acc === true) lines.push('♿ נגיש לכיסא גלגלים');
+  if (room.acc === false) lines.push('לא נגיש לכיסא גלגלים');
+  if (room.note) lines.push(room.note);
+  if (room.approx) lines.push('המיקום על המפה משוער ועדיין בבדיקה.');
+  ui.destInfo.textContent = lines.join(' · ');
+  ui.destInfo.hidden = lines.length === 0;
+  if (room.photo) {
+    ui.destPhoto.src = `img/places/${room.photo}`;
+    ui.destPhoto.alt = `הכניסה אל ${roomTitle(room)}`;
+    ui.destPhoto.hidden = false;
+    ui.destPhoto.onload = measureSheet;
+  } else {
+    ui.destPhoto.hidden = true;
+    ui.destPhoto.removeAttribute('src');
+  }
+}
+
 function choose(room) {
   destination = room;
   ui.q.value = room.name || room.number;
+  chip = null;
   ui.results.hidden = true;
   ui.q.blur();
   const n = graph.node(room.entrance);
   if (destMarker) destMarker.remove();
   destMarker = L.marker([n.lat, n.lng], { icon: destIcon, interactive: false, zIndexOffset: 500 }).addTo(map);
   drawRooms();   // takes the room's orange dot away and closes its label
-  ui.destName.textContent = room.name || 'חדר ' + room.number;
-  ui.destSub.textContent = room.owner && room.owner !== room.name ? `חדר ${room.number} · ${room.owner}` : `חדר ${room.number}`;
+  ui.destName.textContent = roomTitle(room);
+  ui.destSub.textContent = destinationLine(room);
+  showDetails(room);
   ui.sheet.hidden = false;
   ui.sheet.classList.remove('collapsed');
   document.body.classList.add('has-sheet');
   nav = new Navigator(graph, room.entrance);
   const url = new URL(location.href);
-  url.searchParams.set('to', room.number);
+  url.searchParams.set('to', room.key);
   history.replaceState(null, '', url);
   if (position) {
     nav.update(position);
@@ -455,6 +569,7 @@ function onPosition(pos, manual = false) {
   }
   position = p;
   showMe();
+  if (wantNearestShelter) goToNearestShelter();
   if (nav) {
     nav.update(position);
     render();
@@ -550,6 +665,102 @@ async function startCompass() {
 }
 ui.compass.addEventListener('click', startCompass);
 
+// ------------------------------------------------------------ siren: to the shelter
+
+// The red button: the nearest shelter on foot from where you are, or, for a student, the
+// first stop and the shelter of their class from the school's plan (data/alarm.json).
+// The class is remembered on the phone.
+const CLASS_KEY = 'aloney-nav-class';
+let wantNearestShelter = false;
+
+function goToNearestShelter() {
+  wantNearestShelter = false;
+  const best = position && nearestShelter(graph, rooms, position);
+  if (!best) return;
+  if (ui.alarm.open) ui.alarm.close();
+  choose(best.shelter);
+  startWatching();
+  startCompass();
+}
+
+function alarmButton(text, onClick, className = '') {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = text;
+  if (className) b.className = className;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function goTo(place) {
+  ui.alarm.close();
+  choose(place);
+  startWatching();
+  startCompass();
+}
+
+function showAlarm(className) {
+  const body = ui.alarmBody;
+  body.innerHTML = '';
+  if (className === undefined) {
+    try { className = localStorage.getItem(CLASS_KEY) || null; } catch { className = null; }
+  }
+  const nearest = alarmButton('המקלט הקרוב אליי', () => {
+    if (position) goToNearestShelter();
+    else {
+      wantNearestShelter = true;
+      nearest.textContent = 'מחפשים את המיקום שלכם…';
+      nearest.disabled = true;
+      startWatching();
+    }
+  }, 'sos-go');
+  const plan = className && alarm ? alarmPlan(alarm, rooms, className) : null;
+  if (plan && (plan.first || plan.shelter)) {
+    const h = document.createElement('p');
+    h.className = 'sub';
+    h.textContent = `לפי חלוקת המקלטים של בית הספר, כיתה ${className}:`;
+    const steps = document.createElement('ol');
+    steps.className = 'steps';
+    for (const [label, place] of [['פינוי ראשוני', plan.first], ['מקלט', plan.shelter]]) {
+      if (!place) continue;
+      const li = document.createElement('li');
+      const text = document.createElement('span');
+      text.textContent = `${label}: ${roomTitle(place)}`;
+      li.append(text, alarmButton('מסלול', () => goTo(place), 'primary small'));
+      steps.append(li);
+    }
+    body.append(h, steps, alarmButton('כיתה אחרת', () => showAlarm(null)), nearest);
+  } else {
+    body.append(nearest);
+    const classes = alarm ? alarmClasses(alarm) : [];
+    if (classes.length) {
+      const h = document.createElement('p');
+      h.className = 'sub';
+      h.textContent = 'תלמידים: באיזו כיתה אתם עכשיו?';
+      const grid = document.createElement('div');
+      grid.className = 'class-grid';
+      for (const c of classes) {
+        grid.append(alarmButton(c, () => {
+          try { localStorage.setItem(CLASS_KEY, c); } catch { /* private browsing */ }
+          showAlarm(c);
+        }));
+      }
+      body.append(h, grid);
+    }
+    const all = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'כל המקלטים';
+    all.append(summary);
+    for (const s of rooms.filter((r) => r.kind === 'shelter')) {
+      all.append(alarmButton(roomTitle(s), () => goTo(s), 'list'));
+    }
+    body.append(all);
+  }
+  if (!ui.alarm.open) ui.alarm.showModal();
+}
+ui.sos.addEventListener('click', () => showAlarm());
+ui.alarmClose.addEventListener('click', () => { wantNearestShelter = false; ui.alarm.close(); });
+
 // ------------------------------------------------------------ sharing
 
 ui.share.addEventListener('click', async () => {
@@ -576,7 +787,7 @@ if (canRotate) {
 
 loadData().then(() => {
   const to = params.get('to');
-  const room = to && rooms.find((r) => r.number === to);
+  const room = to && (rooms.find((r) => r.key === to) || rooms.find((r) => r.name === to));
   if (room) choose(room);
   if (SIM) startWatching();
 }).catch((e) => {

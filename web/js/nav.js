@@ -261,6 +261,41 @@ export class CampusGraph {
     return new Route([start, ...rest.nodes], lead + rest.length);
   }
 
+  /**
+   * Adds a node at p (a door or a building), joined to the nearest point of the nearest
+   * path, so a route can end exactly there. Returns the new node.
+   */
+  attach(p, id) {
+    const snap = this.snapToPath(p);
+    const node = { id, lat: p.lat, lng: p.lng };
+    this.addNode(node);
+    if (!snap) return node;
+    const toA = snap.projection.t * snap.length;
+    const toB = snap.length - toA;
+    let join;
+    if (toA < 0.5) join = snap.a;
+    else if (toB < 0.5) join = snap.b;
+    else {
+      join = { id: `${id}:path`, lat: snap.projection.point.lat, lng: snap.projection.point.lng };
+      this.addNode(join);
+      this.link(join, snap.a, toA);
+      this.link(join, snap.b, toB);
+    }
+    this.link(node, join, distance(node, join));
+    return node;
+  }
+
+  addNode(n) {
+    this.nodes.set(n.id, n);
+    this.adjacency.set(n.id, []);
+  }
+
+  link(a, b, length) {
+    if (a === b) return;
+    this.adjacency.get(a.id).push({ to: b.id, length });
+    this.adjacency.get(b.id).push({ to: a.id, length });
+  }
+
   /** Is every node reachable from every other? (the data check) */
   isConnected() {
     if (this.nodes.size === 0) return true;
@@ -358,14 +393,15 @@ export function compareNumbers(a, b) {
 
 function group(room, q) {
   if (!q) return 0;
-  const number = room.number.toLowerCase();
+  const number = (room.number || '').toLowerCase();
   const name = (room.name || '').toLowerCase();
   if (number === q) return 0;
   if (number.startsWith(q)) return 1;
   if (name.startsWith(q) || name.includes(' ' + q)) return 2;
   if (number.includes(q)) return 3;
   if (name.includes(q)) return 4;
-  if ((room.owner || '').toLowerCase().includes(q)) return 5;
+  const more = `${room.owner || ''} ${room.also || ''} ${room.sub || ''}`.toLowerCase();
+  if (more.includes(q)) return 5;
   return 6;
 }
 
@@ -531,4 +567,112 @@ export function groupNearby(points, radius) {
     }
   }
   return groups.map((g) => ({ x: g.sx / g.items.length, y: g.sy / g.items.length, items: g.items }));
+}
+
+// ------------------------------------------------------------ village places (data/places.geojson)
+
+/**
+ * The room numbers at the start of a place's description: "חדר 13ש" is room ש13 (the
+ * campus data writes it that way), "חדרים 64–65" is rooms 64 and 65 (and "64-65").
+ */
+export function roomNumbersOf(sub) {
+  const m = /^חדר(?:ים)?\s+(\d+)(ש?)(?:\s*[–-]\s*(\d+))?/.exec(sub || '');
+  if (!m) return [];
+  if (!m[3]) return [m[2] ? `ש${m[1]}` : m[1]];
+  const out = [`${m[1]}-${m[3]}`];
+  for (let i = Number(m[1]); i <= Number(m[3]) && out.length < 20; i++) out.push(String(i));
+  return out;
+}
+
+/** Points from places.geojson ([lon, lat], WGS84), as the page uses them. */
+export function placesFromGeoJSON(geo) {
+  return (geo.features || [])
+    .filter((f) => f.geometry && f.geometry.type === 'Point')
+    .map((f, i) => {
+      const p = f.properties || {};
+      const [lng, lat] = f.geometry.coordinates;
+      return {
+        id: `place-${i}`, lat, lng,
+        name: p.name || '', sub: p.sub || '', kind: p.t || 'landmark', keywords: p.k || '',
+        acc: p.acc === true ? true : p.acc === false ? false : null,
+        note: p.note || '', photo: p.photo || '', approx: p.v === true,
+        numbers: roomNumbersOf(p.sub),
+      };
+    });
+}
+
+/** Adds every place to the graph as a node of its own; returns the places with .node. */
+export function attachPlaces(graph, places) {
+  return places.map((p) => ({ ...p, node: graph.attach(p, p.id).id }));
+}
+
+const CLASS_NAME = /^(ז|ח|ט|י|יא|יב)\d$/;
+
+function kindOfRoom(room) {
+  const name = room.name || '';
+  if (CLASS_NAME.test(name)) return 'class';
+  if (name.startsWith('שירותי')) return 'toilet';
+  return 'room';
+}
+
+/**
+ * The places to go to: every room, moved to its place's spot when the place gives its
+ * room number (field-checked spots, closer to the door than the path node), and every
+ * other place as a destination of its own. A spot marked "approximate" does not move a room.
+ */
+export function mergePlaces(rooms, places) {
+  const used = new Set();
+  const merged = rooms.map((r) => {
+    const match = places.filter((p) => p.numbers.includes(r.number))
+      .sort((a, b) => Number(a.approx) - Number(b.approx));
+    if (match.length === 0) return { ...r, key: r.number, kind: kindOfRoom(r) };
+    match.forEach((p) => used.add(p));
+    const best = match[0];
+    const owner = r.owner || match.find((p) => p.kind === 'office')?.name || '';
+    return {
+      ...r, key: r.number, owner,
+      entrance: best.approx || best.node === undefined ? r.entrance : best.node,
+      kind: best.kind === 'office' && CLASS_NAME.test(r.name || '') ? 'class' : best.kind,
+      sub: best.sub, acc: best.acc, note: best.note, photo: best.photo, approx: best.approx,
+      also: match.map((p) => `${p.name} ${p.keywords}`).join(' '),
+    };
+  });
+  const extra = places.filter((p) => !used.has(p)).map((p) => ({
+    key: p.name, number: '', name: p.name, owner: '', entrance: p.node, kind: p.kind,
+    sub: p.sub, acc: p.acc, note: p.note, photo: p.photo, approx: p.approx, also: p.keywords,
+  }));
+  return [...merged, ...extra];
+}
+
+/**
+ * Where to go when the siren sounds (data/alarm.json, the school's plan): for a class, the
+ * first stop (if it has one) and its shelter, as destinations. Names that are not on the
+ * map are left out.
+ */
+export function alarmPlan(alarm, destinations, className) {
+  const byName = (name) => destinations.find((d) => d.name === name)
+    || destinations.find((d) => ` ${d.also || ''} `.includes(` ${name} `)) || null;
+  const firstName = alarm?.first?.[className];
+  const shelterName = alarm?.shelter?.[className];
+  return {
+    first: firstName ? byName(firstName) : null,
+    shelter: shelterName ? byName(shelterName) : null,
+  };
+}
+
+/** The classes and rooms that have a line in the plan, in the plan's order. */
+export function alarmClasses(alarm) {
+  const shelter = Object.keys(alarm?.shelter || {});
+  const first = Object.keys(alarm?.first || {}).filter((c) => !shelter.includes(c));
+  return [...shelter, ...first];
+}
+
+/** The shelter nearest to p on foot (not in a straight line): {shelter, route}, or null. */
+export function nearestShelter(graph, destinations, p) {
+  let best = null;
+  for (const d of destinations.filter((x) => x.kind === 'shelter')) {
+    const route = graph.routeFrom(p, d.entrance);
+    if (route && (!best || route.length < best.route.length)) best = { shelter: d, route };
+  }
+  return best;
 }
