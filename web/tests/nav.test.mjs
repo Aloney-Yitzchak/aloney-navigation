@@ -1,7 +1,7 @@
 // Tests for web/js/nav.js. Run from the repo root:  node --test web/tests/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import {
   distance, bearing, project, difference, CampusGraph, Route, guidance, classify,
   searchRooms, normalizeQuery, compareNumbers, roundedMetres, minutes, LocationSmoother,
@@ -234,7 +234,9 @@ test('siren: the class plan and the nearest shelter on foot', () => {
   assert.ok(near.route.length < 10);
 });
 
-test('the village places file is valid and every place can be reached', () => {
+// Needs the private data (school accounts only); skipped when it is not present.
+const PRIVATE = ['places.geojson', 'alarm.json'].every((f) => existsSync(new URL(`../data/${f}`, import.meta.url)));
+test('the village places file is valid and every place can be reached', { skip: PRIVATE ? false : 'private campus data not present' }, () => {
   const places = JSON.parse(readFileSync(new URL('../data/places.geojson', import.meta.url), 'utf8'));
   const { graph: g, rooms } = loadCampus(json);
   const all = mergePlaces(rooms, attachPlaces(g, placesFromGeoJSON(places)));

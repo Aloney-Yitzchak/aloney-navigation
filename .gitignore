@@ -35,3 +35,14 @@ node_modules/
 *-debug.log
 # campus-data: OSM downloads for merge_osm.py (re-fetched with --download)
 campus-data/osm/
+
+# Private campus data: school accounts only, lives in Firestore (docs/security.md)
+web/data/alarm.json
+web/data/places.geojson
+web/data/names.json
+web/img/places/
+campus-data/private/
+*.geojson
+*.gpx
+*.kml
+*.kmz

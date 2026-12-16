@@ -2,12 +2,17 @@
 // Written with Claude (AI).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { LANGS, pickLanguage, translator } from '../js/i18n.js';
 import { loadCampus, placesFromGeoJSON, attachPlaces, mergePlaces, searchRooms } from '../js/nav.js';
 
-const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
-const names = read('names.json');
+const url = (f) => new URL(`../data/${f}`, import.meta.url);
+const read = (f) => JSON.parse(readFileSync(url(f), 'utf8'));
+// The place names, the places and the siren plan are not in the repo (school accounts only,
+// see campus-data/README.md). Tests that need them run only where CAMPUS_DATA_DIR copied them in.
+const PRIVATE = ['names.json', 'places.geojson', 'alarm.json'].every((f) => existsSync(url(f)));
+const names = PRIVATE ? read('names.json') : {};
+const needsPrivate = { skip: PRIVATE ? false : 'private campus data not present' };
 const HEBREW = /[֐-׿]/;
 
 test('Hebrew is the default; ?lang= wins over the saved language', () => {
@@ -37,7 +42,7 @@ test('every language has every interface text', () => {
   assert.equal(translator('ar').dir, 'rtl');
 });
 
-test('room numbers and class names are translated by rule', () => {
+test('room numbers and class names are translated by rule', needsPrivate, () => {
   const en = translator('en', names);
   const ru = translator('ru', names);
   assert.equal(en.name('יב6'), 'Class 12-6');
@@ -50,7 +55,7 @@ test('room numbers and class names are translated by rule', () => {
   assert.equal(translator('am', names).name('חדר 12'), 'ክፍል ቁ. 12');
 });
 
-test('every place, room and siren-plan name in the data has every language', () => {
+test('every place, room and siren-plan name in the data has every language', needsPrivate, () => {
   const campus = read('campus.json');
   const geo = read('places.geojson');
   const alarm = read('alarm.json');
@@ -65,7 +70,7 @@ test('every place, room and siren-plan name in the data has every language', () 
   }
 });
 
-test('English typing finds the Hebrew-named places', () => {
+test('English typing finds the Hebrew-named places', needsPrivate, () => {
   const { graph, rooms } = loadCampus(read('campus.json'));
   const places = attachPlaces(graph, placesFromGeoJSON(read('places.geojson')));
   const en = translator('en', names);
@@ -79,7 +84,7 @@ test('English typing finds the Hebrew-named places', () => {
   assert.ok(searchRooms(all, '9-3').some((r) => r.name === 'ט3'));
 });
 
-test('Arabic and Amharic typing find the Hebrew-named places', () => {
+test('Arabic and Amharic typing find the Hebrew-named places', needsPrivate, () => {
   const { graph, rooms } = loadCampus(read('campus.json'));
   const places = attachPlaces(graph, placesFromGeoJSON(read('places.geojson')));
   for (const [lang, word] of [['ar', 'المكتبة'], ['am', 'ቤተ መጻሕፍት']]) {
