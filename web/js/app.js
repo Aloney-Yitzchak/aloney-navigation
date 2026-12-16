@@ -4,8 +4,8 @@
  * Positions come from the browser (navigator.geolocation), the heading from the compass
  * (deviceorientation events: iPhone asks permission on a tap, Android does not).
  * Add ?to=<room number or place name> to the address to open the page with a place already chosen
- * (for QR codes), ?view=satellite to open on the satellite photos, ?lang=en or ?lang=ru for
- * English or Russian (Hebrew is the default; see i18n.js), and ?sim=1 to set "your position" by tapping the map (for testing
+ * (for QR codes), ?view=satellite to open on the satellite photos, ?lang=en, ru, am or ar for
+ * English, Russian, Amharic or Arabic (Hebrew is the default; see i18n.js), and ?sim=1 to set "your position" by tapping the map (for testing
  * at a desk).
  *
  * Written with Claude (AI).
@@ -15,7 +15,7 @@ import {
   roundedMetres, minutes, difference, normalize, groupNearby,
   placesFromGeoJSON, attachPlaces, mergePlaces, alarmPlan, alarmClasses, nearestShelter,
 } from './nav.js';
-import { pickLanguage, translator } from './i18n.js';
+import { pickLanguage, translator, LANG_CODES } from './i18n.js';
 
 const FIRESTORE_ROOMS =
   'https://firestore.googleapis.com/v1/projects/aloney-navigation/databases/(default)/documents/rooms?pageSize=300';
@@ -28,11 +28,11 @@ const SIM = params.has('sim');
 const LANG_KEY = 'aloney-nav-lang';
 let savedLang = null;
 try { savedLang = localStorage.getItem(LANG_KEY); } catch { /* private browsing */ }
-let names = {};   // data/names.json: place names in English and Russian
+let names = {};   // data/names.json: place names in the other languages
 let tr = translator(pickLanguage(params.get('lang'), savedLang), names);
 const t = (key, ...args) => tr.t(key, ...args);
 const nm = (text) => tr.name(text);
-// In English and Russian the Hebrew name stays next to the translated one, because it is the
+// In the other languages the Hebrew name stays next to the translated one, because it is the
 // name on the signs and the one everybody at school uses. Empty in Hebrew, and when the name
 // has no translation (it is shown in Hebrew anyway).
 const hebrewOf = (text) => (tr.lang !== 'he' && text && nm(text) !== text ? text : '');
@@ -234,13 +234,24 @@ function tooltipFor(room) {
 }
 
 // Rooms closer together than this on the screen become one dot with a count; tapping it
-// zooms in until they come apart. Fully zoomed in, every room has its own dot.
+// zooms in until they come apart. Fully zoomed in, rooms that still sit on one spot (many
+// rooms share one entrance on the path, e.g. rooms 14–17) are spread in a ring around it,
+// so every one of them has its own dot to tap.
 const groupRadius = (zoom) => (zoom < 19 ? 20 : zoom < 20 ? 12 : 0);
+const STACK = 10;   // px: dots closer than this would hide each other
+
+function roomDot(room, latlng) {
+  const shelter = room.kind === 'shelter';
+  return L.circleMarker(latlng, { radius: shelter ? 9 : 7, color: '#fff', weight: 2, fillColor: kindOf(room).color, fillOpacity: 1 })
+    .bindTooltip(tooltipFor(room), { direction: 'top', className: 'room-label' })
+    .on('click', () => choose(room));
+}
 
 function drawRooms() {
   roomsLayer.clearLayers();
   if (!graph) return;
   const zoom = map.getZoom();
+  const radius = groupRadius(zoom);
   const points = [];
   for (const room of rooms) {
     const n = graph.node(room.entrance);
@@ -249,14 +260,12 @@ function drawRooms() {
     const p = map.project([n.lat, n.lng], zoom);
     points.push({ x: p.x, y: p.y, item: { room, n } });
   }
-  for (const g of groupNearby(points, groupRadius(zoom))) {
+  for (const g of groupNearby(points, Math.max(radius, STACK))) {
     if (g.items.length === 1) {
       const { room, n } = g.items[0];
-      const shelter = room.kind === 'shelter';
-      L.circleMarker([n.lat, n.lng], { radius: shelter ? 9 : 7, color: '#fff', weight: 2, fillColor: kindOf(room).color, fillOpacity: 1 })
-        .bindTooltip(tooltipFor(room), { direction: 'top', className: 'room-label' })
-        .on('click', () => choose(room))
-        .addTo(roomsLayer);
+      roomDot(room, [n.lat, n.lng]).addTo(roomsLayer);
+    } else if (radius === 0) {
+      spread(g, zoom);
     } else {
       const count = g.items.length;
       L.marker(map.unproject([g.x, g.y], zoom), {
@@ -270,6 +279,21 @@ function drawRooms() {
         .addTo(roomsLayer);
     }
   }
+}
+
+// Rooms on one spot: a ring of dots around it, each with a thin line back to the real spot.
+function spread(g, zoom) {
+  const count = g.items.length;
+  const centre = map.unproject([g.x, g.y], zoom);
+  // far enough apart that neighbouring dots (7 px radius and a border) don't touch
+  const ring = Math.max(16, 11 / Math.sin(Math.PI / count));
+  L.circleMarker(centre, { radius: 3, stroke: false, fillColor: '#fff', fillOpacity: 0.9, interactive: false }).addTo(roomsLayer);
+  g.items.forEach(({ room }, i) => {
+    const angle = -Math.PI / 2 + (2 * Math.PI * i) / count;
+    const at = map.unproject([g.x + ring * Math.cos(angle), g.y + ring * Math.sin(angle)], zoom);
+    L.polyline([centre, at], { color: '#fff', weight: 1.5, opacity: 0.8, interactive: false }).addTo(roomsLayer);
+    roomDot(room, at).addTo(roomsLayer);
+  });
 }
 // The groups are worked out again for the new zoom when it ends. Until then they are hidden,
 // so they don't slide to where the old groups were and then jump to the new ones.
@@ -883,7 +907,7 @@ ui.share.addEventListener('click', async () => {
 // ------------------------------------------------------------ language switch
 
 // Puts every text on the page in the chosen language and turns the page right-to-left for
-// Hebrew, left-to-right for English and Russian. The map, the route and the chosen place stay.
+// Hebrew and Arabic, left-to-right for the others. The map, the route and the chosen place stay.
 function setLanguage(lang, remember = true) {
   tr = translator(lang, names);
   document.documentElement.lang = tr.lang;
@@ -897,7 +921,7 @@ function setLanguage(lang, remember = true) {
   }
   for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
   ui.langSelect.value = tr.lang;
-  ui.langCode.textContent = { he: 'עב', en: 'EN', ru: 'RU' }[tr.lang];
+  ui.langCode.textContent = LANG_CODES[tr.lang];
   for (const r of rooms) r.local = searchWords(r);
   // the texts that depend on the state: the photo credit, the buttons, the chosen place, the walk
   villagePhoto.options.attribution = t('photoCredit');
@@ -924,7 +948,7 @@ function setLanguage(lang, remember = true) {
   }
 }
 
-// The name and description in the chosen language, so English or Russian typing finds places.
+// The name and description in the chosen language, so typing in the page's language finds places.
 function searchWords(room) {
   if (tr.lang === 'he') return '';
   return [room.name, room.owner, room.sub].filter(Boolean).map(nm).join(' ');
