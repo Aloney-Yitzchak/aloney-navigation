@@ -1,17 +1,20 @@
 /**
- * The page in Hebrew, English and Russian. Hebrew is the default; ?lang=en or ?lang=ru in the
- * address (for a QR code) or the language button picks another, and the choice is remembered
- * on the phone.
+ * The page in Hebrew, English, Russian, Amharic and Arabic. Hebrew is the default; ?lang=en,
+ * ?lang=ru, ?lang=am or ?lang=ar in the address (for a QR code) or the language button picks
+ * another, and the choice is remembered on the phone. Hebrew and Arabic run right-to-left.
  *
- * Place and room names come from the data in Hebrew. data/names.json gives them in English and
- * Russian; a name it does not know stays in Hebrew. "חדר 12" and class names such as "ט3"
+ * Place and room names come from the data in Hebrew. data/names.json gives them in the other
+ * languages; a name it does not know stays in Hebrew. "חדר 12" and class names such as "ט3"
  * are translated by rule, so they need no line in names.json.
  *
  * Written with Claude (AI).
  */
 
-export const LANGS = ['he', 'en', 'ru'];
-export const LANG_NAMES = { he: 'עברית', en: 'English', ru: 'Русский' };
+export const LANGS = ['he', 'en', 'ru', 'am', 'ar'];
+export const LANG_NAMES = { he: 'עברית', en: 'English', ru: 'Русский', am: 'አማርኛ', ar: 'العربية' };
+/** The short name on the language button. */
+export const LANG_CODES = { he: 'עב', en: 'EN', ru: 'RU', am: 'አማ', ar: 'عر' };
+const RTL = ['he', 'ar'];
 
 const STRINGS = {
   he: {
@@ -212,6 +215,138 @@ const STRINGS = {
     copied: 'Ссылка скопирована.',
     loadFailed: 'Не удалось загрузить карту деревни. Проверьте соединение и обновите страницу.',
   },
+  am: {
+    title: 'የአሎኒ ይጽሓቅ መንገድ መሪ',
+    description: 'በአሎኒ ይጽሓቅ የወጣቶች መንደር ውስጥ መንገድዎን ያግኙ፦ ክፍል ይምረጡ፣ ካርታውንና ቀስቱን ይከተሉ።',
+    map: 'የመንደሩ ካርታ',
+    search: 'ወዴት? ስም ወይም የክፍል ቁጥር',
+    clear: 'ፍለጋውን አጽዳ',
+    sos: 'ሳይረን · ወደ መጠለያ',
+    language: 'ቋንቋ',
+    orientOn: 'ካርታውን በምመለከትበት አቅጣጫ አዙር',
+    orientOff: 'ሰሜን ወደ ላይ',
+    toSatellite: 'የሳተላይት ፎቶ',
+    toMap: 'መደበኛ ካርታ',
+    locate: 'ያለሁበት ቦታ',
+    open: 'ሰሌዳውን ክፈት',
+    collapse: 'ሰሌዳውን አሳንስ፣ አሰሳው ይቀጥላል',
+    hint: 'የስልኩ ኮምፓስ ስለጠፋ ቀስቱ የሚያመለክተው በካርታው ሰሜን ነው።',
+    start: 'አሰሳ ጀምር',
+    stop: 'አሰሳ ጨርስ',
+    cancel: 'ሰርዝ',
+    compass: 'ኮምፓሱን አብራ',
+    share: 'ሊንኩን አጋራ',
+    arrived: 'ደርሰዋል',
+    close: 'ዝጋ',
+    alarmTitle: 'ሳይረን፦ ወደ መጠለያ ይሂዱ',
+    kind_class: 'የመማሪያ ክፍሎች', kind_office: 'ሠራተኞችና ቢሮዎች', kind_service: 'የመንደሩ አገልግሎቶች',
+    kind_shelter: 'መጠለያዎች', kind_toilet: 'መጸዳጃ ቤቶች', kind_sport: 'ስፖርት',
+    kind_landmark: 'ሕንፃዎችና ምልክቶች', kind_room: 'ክፍል',
+    photoCredit: 'የመንደሩ የአየር ፎቶ፦ GovMap፣ የእስራኤል ካርታ ማዕከል',
+    room: (n) => `ክፍል ቁ. ${n}`,
+    rooms: (a, b) => `ክፍሎች ቁ. ${a}–${b}`,
+    className: (grade, n) => `ክፍል ${grade}-${n}`,
+    group: (n) => `${n} ቦታዎች። ለማቅረብ ይንኩ`,
+    groupAlt: (n) => `${n} ቦታዎች`,
+    loading: 'የመንደሩን ካርታ በመጫን ላይ…',
+    notFound: 'እንዲህ ያለ ክፍል አልተገኘም። ሌላ ስም ወይም ቁጥር ይሞክሩ።',
+    accessible: '♿ ለዊልቸር ተደራሽ',
+    notAccessible: 'ለዊልቸር ተደራሽ አይደለም',
+    approx: 'በካርታው ላይ ያለው ቦታ ግምታዊ ነው፣ አሁንም እየተረጋገጠ ነው።',
+    entrance: (name) => `ወደ ${name} መግቢያ`,
+    straight: (m) => `${m} ሜ ቀጥ ብለው ይሂዱ`,
+    turnLeft: 'ወደ ግራ ይታጠፉ', left: (m) => `ከ${m} ሜ በኋላ ወደ ግራ ይታጠፉ`,
+    turnRight: 'ወደ ቀኝ ይታጠፉ', right: (m) => `ከ${m} ሜ በኋላ ወደ ቀኝ ይታጠፉ`,
+    turnBack: 'ወደ ኋላ ይዙሩ', back: (m) => `ከ${m} ሜ በኋላ ወደ ኋላ ይዙሩ`,
+    here: 'ደርሰዋል፣ መድረሻው እዚህ ነው', ahead: (m) => `መድረሻው ከፊትዎ ነው፣ ${m} ሜ ቀርቷል`,
+    offCampus: 'ከመንደሩ ውጭ ያሉ ይመስላል። የመንደሩ መንገዶች ላይ ሲደርሱ አሰሳው ይጀምራል።',
+    noRoute: 'ከዚህ ቦታ መንገድ አልተገኘም። ወደ መንገድ ለመቅረብ ይሞክሩ።',
+    inaccurate: (m) => `ያሉበት ቦታ ገና ትክክለኛ አይደለም (±${m} ሜ)። ለአፍታ ክፍት ቦታ ላይ ይቁሙ።`,
+    remaining: (m, min) => `${m} ሜ ቀርቷል · በእግር ${min} ደቂቃ ገደማ`,
+    waiting: (m) => `ይበልጥ ትክክለኛ ቦታ በመጠበቅ ላይ (±${m} ሜ)…`,
+    noPermission: 'የቦታ ፈቃድ የለም። በአሳሹ ቅንብሮች ውስጥ ቦታን ይፍቀዱና እንደገና ይሞክሩ። ካርታውን ያለ ቦታም መጠቀም ይችላሉ።',
+    noFix: 'አሁን ያሉበትን ቦታ ማግኘት አልተቻለም። በስልክዎ ውስጥ ቦታ (GPS) መብራቱን ያረጋግጡ።',
+    simMode: 'የሙከራ ሁኔታ፦ ያሉበትን ለማመልከት ካርታውን ይንኩ።',
+    noGeolocation: 'ይህ አሳሽ ቦታ አይሰጥም።',
+    nearestShelter: 'ለእኔ ቅርብ የሆነው መጠለያ',
+    findingYou: 'ያሉበትን ቦታ በመፈለግ ላይ…',
+    planFor: (c) => `በትምህርት ቤቱ የመጠለያ ዕቅድ መሠረት፣ ${c}፦`,
+    firstStop: 'የመጀመሪያ ማቆሚያ',
+    shelter: 'መጠለያ',
+    route: 'መንገድ',
+    otherClass: 'ሌላ ክፍል',
+    whichClass: 'ተማሪዎች፦ አሁን በየትኛው ክፍል ውስጥ ናችሁ?',
+    allShelters: 'ሁሉም መጠለያዎች',
+    shareTitle: (name) => `ወደ ${name} መንገድ`,
+    copied: 'ሊንኩ ተቀድቷል።',
+    loadFailed: 'የመንደሩን ካርታ መጫን አልተቻለም። ግንኙነትዎን ያረጋግጡና ገጹን ያድሱ።',
+  },
+  ar: {
+    title: 'التنقل في ألوني يتسحاق',
+    description: 'التنقل في قرية الشبيبة ألوني يتسحاق: اختاروا غرفة واتبعوا الخريطة والسهم.',
+    map: 'خريطة القرية',
+    search: 'إلى أين؟ اسم أو رقم غرفة',
+    clear: 'مسح البحث',
+    sos: 'إنذار · إلى الملجأ',
+    language: 'اللغة',
+    orientOn: 'تدوير الخريطة حسب اتجاهي',
+    orientOff: 'الشمال إلى الأعلى',
+    toSatellite: 'صورة جوية',
+    toMap: 'خريطة عادية',
+    locate: 'موقعي',
+    open: 'فتح اللوحة',
+    collapse: 'تصغير اللوحة، التنقل مستمر',
+    hint: 'السهم يشير حسب شمال الخريطة، لأن بوصلة الهاتف غير مفعّلة.',
+    start: 'بدء التنقل',
+    stop: 'إنهاء التنقل',
+    cancel: 'إلغاء',
+    compass: 'تشغيل البوصلة',
+    share: 'مشاركة الرابط',
+    arrived: 'لقد وصلتم',
+    close: 'إغلاق',
+    alarmTitle: 'إنذار: اذهبوا إلى الملجأ',
+    kind_class: 'الصفوف', kind_office: 'الطاقم والمكاتب', kind_service: 'خدمات القرية',
+    kind_shelter: 'الملاجئ', kind_toilet: 'المراحيض', kind_sport: 'الرياضة',
+    kind_landmark: 'مبانٍ ومعالم', kind_room: 'غرفة',
+    photoCredit: 'صورة جوية للقرية: GovMap، مركز رسم الخرائط في إسرائيل',
+    room: (n) => `غرفة ${n}`,
+    rooms: (a, b) => `الغرف ${a}–${b}`,
+    className: (grade, n) => `صف ${grade}-${n}`,
+    group: (n) => `أماكن: ${n}. اضغطوا للتكبير`,
+    groupAlt: (n) => `أماكن: ${n}`,
+    loading: 'جارٍ تحميل خريطة القرية…',
+    notFound: 'لم نجد غرفة كهذه. جرّبوا اسمًا آخر أو رقمًا.',
+    accessible: '♿ مناسب للكراسي المتحركة',
+    notAccessible: 'غير مناسب للكراسي المتحركة',
+    approx: 'الموقع على الخريطة تقريبي وما زال قيد الفحص.',
+    entrance: (name) => `المدخل إلى ${name}`,
+    straight: (m) => `تابعوا مباشرة ${m} م`,
+    turnLeft: 'انعطفوا يسارًا', left: (m) => `انعطفوا يسارًا بعد ${m} م`,
+    turnRight: 'انعطفوا يمينًا', right: (m) => `انعطفوا يمينًا بعد ${m} م`,
+    turnBack: 'استديروا', back: (m) => `استديروا بعد ${m} م`,
+    here: 'وصلتم، الوجهة هنا', ahead: (m) => `الوجهة أمامكم، بقي ${m} م`,
+    offCampus: 'يبدو أنكم خارج القرية. سيبدأ التنقل عندما تصلون إلى ممرات القرية.',
+    noRoute: 'لم نجد مسارًا من هذا المكان. حاولوا الاقتراب من ممر.',
+    inaccurate: (m) => `الموقع ليس دقيقًا بعد (±${m} م). قفوا للحظة في مكان مفتوح.`,
+    remaining: (m, min) => `بقي ${m} م · نحو ${min} دقيقة مشيًا`,
+    waiting: (m) => `بانتظار موقع أدق (±${m} م)…`,
+    noPermission: 'لا يوجد إذن للموقع. اسمحوا بالوصول إلى الموقع في إعدادات المتصفح وحاولوا مجددًا. يمكن أيضًا استخدام الخريطة بدون موقع.',
+    noFix: 'لا يمكن تحديد الموقع الآن. تأكدوا من أن الموقع (GPS) مفعّل في الهاتف.',
+    simMode: 'وضع الاختبار: اضغطوا على الخريطة لتحديد مكانكم.',
+    noGeolocation: 'هذا المتصفح لا يوفّر الموقع.',
+    nearestShelter: 'أقرب ملجأ إليّ',
+    findingYou: 'جارٍ تحديد موقعكم…',
+    planFor: (c) => `حسب خطة الملاجئ في المدرسة، ${c}:`,
+    firstStop: 'إخلاء أولي',
+    shelter: 'ملجأ',
+    route: 'المسار',
+    otherClass: 'صف آخر',
+    whichClass: 'الطلاب: في أي صف أنتم الآن؟',
+    allShelters: 'كل الملاجئ',
+    shareTitle: (name) => `التنقل إلى ${name}`,
+    copied: 'تم نسخ الرابط.',
+    loadFailed: 'لم نتمكن من تحميل خريطة القرية. تحققوا من الاتصال وحدّثوا الصفحة.',
+  },
 };
 
 const GRADES = { 'ז': 7, 'ח': 8, 'ט': 9, 'י': 10, 'יא': 11, 'יב': 12 };
@@ -249,5 +384,5 @@ export function translator(lang, names = {}) {
     return p;
   };
   const name = (text) => (text ? text.split(' · ').map(part).join(' · ') : text);
-  return { lang, dir: lang === 'he' ? 'rtl' : 'ltr', t, name };
+  return { lang, dir: RTL.includes(lang) ? 'rtl' : 'ltr', t, name };
 }
