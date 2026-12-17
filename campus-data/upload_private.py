@@ -60,6 +60,7 @@ def build(folder):
         lng, lat = f["geometry"]["coordinates"][:2]
         docs["places"][place_id(f)] = {
             "name": pr["name"], "sub": pr.get("sub"), "note": pr.get("note"), "kind": pr.get("t"),
+            "keywords": pr.get("k"),
             "building": pr.get("b"), "accessible": pr.get("acc"), "approximate": pr.get("v", False),
             "photo": pr.get("photo"), "lat": lat, "lng": lng, "minLevel": lvl,
         }

@@ -33,9 +33,15 @@ import il.org.ay.navigation.model.Node;
 public class FirestoreSource implements CampusRemote {
 
     private final FirebaseFirestore db;
+    private final java.util.function.BooleanSupplier signedIn;
 
     public FirestoreSource(FirebaseFirestore db) {
+        this(db, () -> com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() != null);
+    }
+
+    FirestoreSource(FirebaseFirestore db, java.util.function.BooleanSupplier signedIn) {
         this.db = db;
+        this.signedIn = signedIn;
     }
 
     @Override
@@ -53,7 +59,7 @@ public class FirestoreSource implements CampusRemote {
         Task<DocumentSnapshot> version = db.collection("meta").document("version").get(Source.SERVER);
         Task<QuerySnapshot> nodes = db.collection("nodes").get(Source.SERVER);
         Task<QuerySnapshot> edges = db.collection("edges").get(Source.SERVER);
-        Task<QuerySnapshot> rooms = db.collection("rooms").get(Source.SERVER);
+        Task<QuerySnapshot> rooms = roomsForThisAccount();
         Tasks.whenAllSuccess(version, nodes, edges, rooms)
                 .addOnSuccessListener(results -> {
                     try {
@@ -66,6 +72,21 @@ public class FirestoreSource implements CampusRemote {
                     }
                 })
                 .addOnFailureListener(callback::onError);
+    }
+
+    /**
+     * Access levels (docs/security.md): signed out, only the public layer (room numbers and
+     * entrances, in public_rooms); with a school account, the rooms with their names and roles.
+     * If the rules refuse "rooms" (not a school account, or signed out by an admin), the
+     * public layer is used instead, so the map always works.
+     */
+    private Task<QuerySnapshot> roomsForThisAccount() {
+        Task<QuerySnapshot> publicRooms = db.collection("public_rooms").get(Source.SERVER);
+        if (!signedIn.getAsBoolean()) {
+            return publicRooms;
+        }
+        return db.collection("rooms").get(Source.SERVER)
+                .continueWithTask(t -> t.isSuccessful() ? t : publicRooms);
     }
 
     /** How long to wait for the server before saying the change is waiting to be sent. */

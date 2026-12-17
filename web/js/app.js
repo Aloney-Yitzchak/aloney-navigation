@@ -11,14 +11,12 @@
  * Written with Claude (AI).
  */
 import {
-  loadCampus, roomsFromFirestore, searchRooms, Navigator, LocationSmoother,
+  loadCampus, searchRooms, Navigator, LocationSmoother,
   roundedMetres, minutes, difference, normalize, groupNearby,
   placesFromGeoJSON, attachPlaces, mergePlaces, alarmPlan, alarmClasses, nearestShelter,
 } from './nav.js';
 import { pickLanguage, translator, LANG_CODES } from './i18n.js';
-
-const FIRESTORE_ROOMS =
-  'https://firestore.googleapis.com/v1/projects/aloney-navigation/databases/(default)/documents/rooms?pageSize=300';
+import { signInAvailable, watchAccount, signIn, signOut, loadSchoolLayer } from './school.js';
 const CAMPUS_CENTER = [32.5110, 35.0040];
 const params = new URLSearchParams(location.search);
 const SIM = params.has('sim');
@@ -63,7 +61,7 @@ const ui = {
   arrived: $('arrived'), arrivedName: $('arrived-name'), arrivedOk: $('arrived-ok'),
   destInfo: $('dest-info'), destPhoto: $('dest-photo'),
   sos: $('sos'), alarm: $('alarm'), alarmBody: $('alarm-body'), alarmClose: $('alarm-close'),
-  langSelect: $('lang-select'), langCode: $('lang-code'),
+  langSelect: $('lang-select'), langCode: $('lang-code'), account: $('account'),
 };
 
 // The kinds of places, as on the other teacher's map (data/places.geojson, field t).
@@ -85,7 +83,10 @@ const CHIPS = ['class', 'office', 'toilet', 'service', 'sport', 'shelter', 'land
 let graph = null;
 let rooms = [];              // every place to go to: the rooms and the village places
 let places = [];             // data/places.geojson, joined to the paths
-let alarm = null;            // data/alarm.json: the school's siren plan, by class
+let alarm = null;            // the school's siren plan, by class (school accounts only)
+let publicRooms = [];        // data/campus.json: the room numbers, for everyone
+let photos = {};             // entrance photos by file name, as data: URLs (teachers and up)
+let account = null;          // {email, level} of the signed-in school account, or null
 let destination = null;      // the chosen place
 let nav = null;              // Navigator while walking
 let position = null;         // smoothed {lat, lng}
@@ -330,32 +331,80 @@ async function loadData() {
   setLanguage(tr.lang, false);
   const res = await fetch('data/campus.json');
   if (!res.ok) throw new Error(`campus.json: ${res.status}`);
-  let campusRooms;
-  ({ graph, rooms: campusRooms } = loadCampus(await res.json()));
-  // The village places (buildings, offices, shelters, sport) with their spots from the field,
-  // and the siren plan. Without them the page still works with the rooms alone.
-  const [geo, plan] = await Promise.all([
-    fetch('data/places.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    fetch('data/alarm.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-  ]);
-  places = geo ? attachPlaces(graph, placesFromGeoJSON(geo)) : [];
-  alarm = plan;
-  rooms = withWords(mergePlaces(campusRooms, places));
-  ui.sos.hidden = !rooms.some((r) => r.kind === 'shelter');
+  // The public layer (docs/security.md): the paths and the room numbers. The places, the
+  // shelters, the siren plan and the room names come only with a school account (school.js).
+  ({ graph, rooms: publicRooms } = loadCampus(await res.json()));
+  places = [];
+  alarm = null;
+  rooms = withWords(mergePlaces(publicRooms, places));
+  ui.sos.hidden = true;
   drawCampus();
   if (ui.banner.textContent === LOADING()) setBanner(null);
-  // newer room names from the database, if it answers (staff edit them in the Android app)
+}
+
+// ------------------------------------------------------------ school account
+
+/** Adds what the account's level may see: names, places, shelters, the siren plan, photos. */
+async function applySchoolLayer(level) {
+  const layer = await loadSchoolLayer(level);
+  names = layer.names;
+  setLanguage(tr.lang, false);
+  places = attachPlaces(graph, placesFromGeoJSON(layer.geo));
+  alarm = layer.alarm;
+  photos = layer.photos;
+  const named = layer.rooms.filter((r) => graph.node(r.entrance));
+  rooms = withWords(mergePlaces(named.length > 0 ? named : publicRooms, places));
+  if (destination) destination = rooms.find((r) => r.key === destination.key) || destination;
+  ui.sos.hidden = !rooms.some((r) => r.kind === 'shelter');
+  drawCampus();
+  renderResults();
+}
+
+function showAccount() {
+  ui.account.hidden = !signInAvailable();
+  document.body.classList.toggle('signed-in', account !== null);
+  const label = account ? t('signOut', account.email) : t('signIn');
+  ui.account.setAttribute('aria-label', label);
+  ui.account.title = label;
+}
+
+ui.account.addEventListener('click', async () => {
   try {
-    const answer = await fetch(FIRESTORE_ROOMS).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
-    const live = roomsFromFirestore(answer).filter((r) => graph.node(r.entrance));
-    if (live.length > 0) {
-      rooms = withWords(mergePlaces(live, places));
-      if (destination) destination = rooms.find((r) => r.key === destination.key) || destination;
-      drawRooms();
+    if (account) {
+      await signOut();
+    } else {
+      await signIn();
     }
   } catch (e) {
-    console.info('Rooms from the database are not available, using the saved list.', e);
+    if (e?.code !== 'auth/popup-closed-by-user' && e?.code !== 'auth/cancelled-popup-request') {
+      console.warn('sign-in failed', e);
+      setBanner(t('signInFailed'), true);
+    }
   }
+});
+
+function startAccountWatch() {
+  showAccount();
+  watchAccount(async (state) => {
+    if (state?.error === 'notSchool') {
+      setBanner(t('notSchool'), true);
+      return;
+    }
+    const before = account;
+    account = state;
+    showAccount();
+    if (account) {
+      setBanner(t('signedIn', account.email));
+      setTimeout(() => { if (ui.banner.textContent === t('signedIn', account?.email)) setBanner(null); }, 4000);
+      try {
+        await applySchoolLayer(account.level);
+      } catch (e) {
+        console.warn('school layer', e);
+      }
+    } else if (before) {
+      location.reload();   // signing out: start again from the public layer, nothing kept
+    }
+  }).catch((e) => console.warn('sign-in is not available', e));
 }
 
 // ------------------------------------------------------------ search
@@ -462,8 +511,8 @@ function showDetails(room) {
   if (room.approx) lines.push(t('approx'));
   ui.destInfo.textContent = lines.join(' · ');
   ui.destInfo.hidden = lines.length === 0;
-  if (room.photo) {
-    ui.destPhoto.src = `img/places/${room.photo}`;
+  if (room.photo && photos[room.photo]) {
+    ui.destPhoto.src = photos[room.photo];
     ui.destPhoto.alt = t('entrance', roomTitle(room));
     ui.destPhoto.hidden = false;
     ui.destPhoto.onload = measureSheet;
@@ -921,6 +970,7 @@ function setLanguage(lang, remember = true) {
   }
   for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
   ui.langSelect.value = tr.lang;
+  if (ui.account) showAccount();
   ui.langCode.textContent = LANG_CODES[tr.lang];
   for (const r of rooms) r.local = searchWords(r);
   // the texts that depend on the state: the photo credit, the buttons, the chosen place, the walk
@@ -972,6 +1022,7 @@ loadData().then(() => {
   const room = to && (rooms.find((r) => r.key === to) || rooms.find((r) => r.name === to));
   if (room) choose(room);
   if (SIM) startWatching();
+  startAccountWatch();
 }).catch((e) => {
   console.error(e);
   setBanner(t('loadFailed'), true);
