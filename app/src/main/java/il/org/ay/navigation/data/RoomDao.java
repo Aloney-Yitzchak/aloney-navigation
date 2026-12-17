@@ -22,6 +22,13 @@ public interface RoomDao {
     @Query("UPDATE rooms SET name = :name, owner = :owner WHERE number = :number")
     void updateDetails(String number, String name, String owner);
 
+    /**
+     * Signing out: room names and roles are for school accounts only (docs/security.md),
+     * so the phone keeps the numbers and the entrances and forgets the rest.
+     */
+    @Query("UPDATE rooms SET name = NULL, owner = NULL")
+    void forgetNames();
+
     /** FR-01: search by number, name or owner. */
     @Query("SELECT * FROM rooms " +
            "WHERE number LIKE '%' || :text || '%' " +

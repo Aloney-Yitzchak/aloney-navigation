@@ -18,6 +18,11 @@ const RTL = ['he', 'ar'];
 
 const STRINGS = {
   he: {
+    signIn: 'כניסה עם חשבון בית הספר',
+    signOut: (email) => `יציאה מהחשבון (${email})`,
+    signedIn: (email) => `מחובר עם ${email}`,
+    notSchool: 'אפשר להיכנס רק עם חשבון של בית הספר (a-y.org.il)',
+    signInFailed: 'הכניסה לא הצליחה. כדאי לנסות שוב',
     title: 'ניווט אלוני יצחק',
     description: 'ניווט בכפר הנוער אלוני יצחק: מוצאים חדר והולכים אליו לפי המפה והחץ.',
     map: 'מפת הכפר',
@@ -84,6 +89,11 @@ const STRINGS = {
     loadFailed: 'לא הצלחנו לטעון את מפת הכפר. בדקו את החיבור ונסו לרענן.',
   },
   en: {
+    signIn: 'Sign in with a school account',
+    signOut: (email) => `Sign out (${email})`,
+    signedIn: (email) => `Signed in as ${email}`,
+    notSchool: 'Only school accounts (a-y.org.il) can sign in',
+    signInFailed: 'Signing in did not work. Please try again',
     title: 'Aloney Yitzchak navigation',
     description: 'Find your way in the Aloney Yitzchak youth village: pick a room and follow the map and the arrow.',
     map: 'Village map',
@@ -150,6 +160,11 @@ const STRINGS = {
     loadFailed: 'Could not load the village map. Check your connection and refresh.',
   },
   ru: {
+    signIn: 'Войти со школьной учётной записью',
+    signOut: (email) => `Выйти (${email})`,
+    signedIn: (email) => `Вы вошли как ${email}`,
+    notSchool: 'Войти можно только со школьной учётной записью (a-y.org.il)',
+    signInFailed: 'Не удалось войти. Попробуйте ещё раз',
     title: 'Навигация Алоней Ицхак',
     description: 'Навигация в молодёжной деревне Алоней Ицхак: выберите кабинет и идите по карте и стрелке.',
     map: 'Карта деревни',
@@ -216,6 +231,11 @@ const STRINGS = {
     loadFailed: 'Не удалось загрузить карту деревни. Проверьте соединение и обновите страницу.',
   },
   am: {
+    signIn: 'በትምህርት ቤት መለያ ይግቡ',
+    signOut: (email) => `ውጣ (${email})`,
+    signedIn: (email) => `በ${email} ገብተዋል`,
+    notSchool: 'መግባት የሚቻለው በትምህርት ቤቱ መለያ (a-y.org.il) ብቻ ነው',
+    signInFailed: 'መግባት አልተሳካም። እባክዎ እንደገና ይሞክሩ',
     title: 'የአሎኒ ይጽሓቅ መንገድ መሪ',
     description: 'በአሎኒ ይጽሓቅ የወጣቶች መንደር ውስጥ መንገድዎን ያግኙ፦ ክፍል ይምረጡ፣ ካርታውንና ቀስቱን ይከተሉ።',
     map: 'የመንደሩ ካርታ',
@@ -282,6 +302,11 @@ const STRINGS = {
     loadFailed: 'የመንደሩን ካርታ መጫን አልተቻለም። ግንኙነትዎን ያረጋግጡና ገጹን ያድሱ።',
   },
   ar: {
+    signIn: 'تسجيل الدخول بحساب المدرسة',
+    signOut: (email) => `تسجيل الخروج (${email})`,
+    signedIn: (email) => `تم تسجيل الدخول باسم ${email}`,
+    notSchool: 'يمكن تسجيل الدخول بحساب المدرسة فقط (a-y.org.il)',
+    signInFailed: 'لم ينجح تسجيل الدخول. حاول مرة أخرى',
     title: 'التنقل في ألوني يتسحاق',
     description: 'التنقل في قرية الشبيبة ألوني يتسحاق: اختاروا غرفة واتبعوا الخريطة والسهم.',
     map: 'خريطة القرية',

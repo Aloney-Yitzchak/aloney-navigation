@@ -1,13 +1,17 @@
-// Security rules tests (T06, NFR-10, SDD 8.2). Run with:  npm test
+// Security rules tests: the access levels of docs/security.md. Run with:  npm test
 // They run against the local Firestore emulator, never the real project.
+// Written with Claude (AI).
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
   initializeTestEnvironment, assertSucceeds, assertFails,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import {
+  doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs,
+} from 'firebase/firestore';
 
 let env;
+const NOW = Math.floor(Date.now() / 1000);
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -15,54 +19,115 @@ before(async () => {
     firestore: { rules: readFileSync('../firestore.rules', 'utf8') },
   });
 });
-
 after(async () => { await env.cleanup(); });
 
 beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, 'rooms/36'), { name: 'ט2', owner: null, entranceNodeId: 14, planYear: 'tashpaz' });
+    await setDoc(doc(db, 'public_rooms/36'), { number: '36', entranceNodeId: 14 });
+    await setDoc(doc(db, 'nodes/14'), { lat: 1, lng: 1 });
     await setDoc(doc(db, 'meta/version'), { number: 1 });
+    await setDoc(doc(db, 'rooms/36'), { name: 'ט2', owner: null, entranceNodeId: 14 });
+    await setDoc(doc(db, 'places/dining'), { name: 'חדר אוכל', minLevel: 1 });
+    await setDoc(doc(db, 'places/office'), { name: 'משרד', minLevel: 2 });
+    await setDoc(doc(db, 'places/gate'), { name: 'שער', minLevel: 3 });
+    await setDoc(doc(db, 'shelters/a'), { name: 'מקלט א' });
+    await setDoc(doc(db, 'alarmPlan/shelter'), { classes: { ז1: 'מקלט א' } });
+    await setDoc(doc(db, 'alarmPlan/firstStop'), { classes: { ז1: 'ז2' } });
+    await setDoc(doc(db, 'photos/p1'), { data: 'x' });
   });
 });
 
+// A Google sign-in token, as Firebase Auth gives it
+const google = (uid, email, extra = {}) => env.authenticatedContext(uid, {
+  email, email_verified: true, auth_time: NOW, firebase: { sign_in_provider: 'google.com' }, ...extra,
+}).firestore();
 const anonymous = () => env.unauthenticatedContext().firestore();
-const student = () => env.authenticatedContext('student-uid', { email: 'student@a-y.org.il' }).firestore();
-const staff = () => env.authenticatedContext('staff-uid', { email: 'teacher@a-y.org.il', staff: true }).firestore();
+const gmail = () => google('g', 'someone@gmail.com');
+const student = () => google('s', 'student@a-y.org.il');
+const teacher = () => google('t', 'teacher@a-y.org.il', { role: 'teacher' });
+const oldStaff = () => google('o', 'staff@a-y.org.il', { staff: true });
+const manager = () => google('m', 'manager@a-y.org.il', { role: 'management' });
+const admin = () => google('a', 'admin@a-y.org.il', { role: 'admin' });
 
-test('anyone can read the campus data, even without signing in', async () => {
-  await assertSucceeds(getDoc(doc(anonymous(), 'rooms/36')));
-  await assertSucceeds(getDoc(doc(anonymous(), 'meta/version')));
+test('level 0: anyone reads the map and room numbers, nothing else', async () => {
+  for (const db of [anonymous(), gmail()]) {
+    await assertSucceeds(getDoc(doc(db, 'public_rooms/36')));
+    await assertSucceeds(getDoc(doc(db, 'nodes/14')));
+    await assertSucceeds(getDoc(doc(db, 'meta/version')));
+    await assertFails(getDoc(doc(db, 'rooms/36')));
+    await assertFails(getDoc(doc(db, 'places/dining')));
+    await assertFails(getDoc(doc(db, 'shelters/a')));
+    await assertFails(getDoc(doc(db, 'alarmPlan/shelter')));
+  }
 });
 
-test('anonymous users cannot write', async () => {
-  await assertFails(updateDoc(doc(anonymous(), 'rooms/36'), { owner: 'מישהו' }));
-  await assertFails(setDoc(doc(anonymous(), 'nodes/1'), { lat: 32.49, lng: 34.98 }));
+test('a school email that is not verified, or not from Google, is level 0', async () => {
+  const unverified = env.authenticatedContext('u', {
+    email: 'x@a-y.org.il', email_verified: false, firebase: { sign_in_provider: 'google.com' },
+  }).firestore();
+  const password = env.authenticatedContext('p', {
+    email: 'x@a-y.org.il', email_verified: true, firebase: { sign_in_provider: 'password' },
+  }).firestore();
+  const lookalike = google('l', 'x@a-y.org.il.evil.com');
+  for (const db of [unverified, password, lookalike]) await assertFails(getDoc(doc(db, 'rooms/36')));
 });
 
-test('a signed-in user without the staff claim cannot write', async () => {
-  await assertFails(updateDoc(doc(student(), 'rooms/36'), { owner: 'מישהו' }));
-  await assertFails(deleteDoc(doc(student(), 'rooms/36')));
+test('level 1 (student): rooms, level-1 places, shelters and the class shelter plan', async () => {
+  const db = student();
+  await assertSucceeds(getDoc(doc(db, 'rooms/36')));
+  await assertSucceeds(getDoc(doc(db, 'places/dining')));
+  await assertFails(getDoc(doc(db, 'places/office')));
+  await assertSucceeds(getDoc(doc(db, 'shelters/a')));
+  await assertSucceeds(getDoc(doc(db, 'alarmPlan/shelter')));
+  await assertFails(getDoc(doc(db, 'alarmPlan/firstStop')));
+  await assertFails(getDoc(doc(db, 'photos/p1')));
+  await assertFails(updateDoc(doc(db, 'rooms/36'), { owner: 'x' }));
 });
 
-test('staff can update a room', async () => {
-  await assertSucceeds(updateDoc(doc(staff(), 'rooms/36'), { owner: "רכזת שכבה ט'" }));
+test('a places query must ask only for its own level', async () => {
+  const db = student();
+  await assertSucceeds(getDocs(query(collection(db, 'places'), where('minLevel', '<=', 1))));
+  await assertFails(getDocs(collection(db, 'places')));
 });
 
-test('staff can bump the data version', async () => {
-  await assertSucceeds(setDoc(doc(staff(), 'meta/version'), { number: 2 }));
+test('level 2 (teacher, or the older staff claim): offices, photos, edits rooms', async () => {
+  for (const db of [teacher(), oldStaff()]) {
+    await assertSucceeds(getDoc(doc(db, 'places/office')));
+    await assertFails(getDoc(doc(db, 'places/gate')));
+    await assertSucceeds(getDoc(doc(db, 'photos/p1')));
+    await assertSucceeds(updateDoc(doc(db, 'rooms/36'), { owner: 'רכזת' }));
+    await assertFails(setDoc(doc(db, 'places/new'), { name: 'x', minLevel: 3 }));
+    await assertFails(setDoc(doc(db, 'shelters/a'), { name: 'x' }));
+    await assertFails(setDoc(doc(db, 'meta/security'), { minAuthTime: 0 }));
+  }
 });
 
-test('a staff claim that is not exactly true does not count', async () => {
-  const fake = env.authenticatedContext('x', { staff: 'true' }).firestore();
-  await assertFails(updateDoc(doc(fake, 'rooms/36'), { owner: 'x' }));
+test('level 3 (management): gates, residential and the first-stop order; no safety edits', async () => {
+  const db = manager();
+  await assertSucceeds(getDoc(doc(db, 'places/gate')));
+  await assertSucceeds(getDoc(doc(db, 'alarmPlan/firstStop')));
+  await assertFails(setDoc(doc(db, 'alarmPlan/shelter'), { classes: {} }));
 });
 
-// T20a: the list of buildings to photograph follows the same rule
-test('staff can add a building to photograph and count photos; others cannot', async () => {
-  await assertSucceeds(setDoc(doc(staff(), 'photoTasks/building_01'), { name: 'בניין המדעים', target: 40, order: 1 }));
-  await assertSucceeds(updateDoc(doc(staff(), 'photoTasks/building_01'), { taken: 1 }));
-  await assertFails(setDoc(doc(student(), 'photoTasks/building_02'), { name: 'x', target: 40, order: 2 }));
-  await assertFails(updateDoc(doc(anonymous(), 'photoTasks/building_01'), { taken: 99 }));
+test('level 4 (admin): edits shelters, the siren plan and the sign-out time', async () => {
+  const db = admin();
+  await assertSucceeds(setDoc(doc(db, 'shelters/a'), { name: 'מקלט א' }));
+  await assertSucceeds(setDoc(doc(db, 'alarmPlan/firstStop'), { classes: {} }));
+  await assertSucceeds(setDoc(doc(db, 'meta/security'), { minAuthTime: 0 }));
+});
+
+test('a role that is only similar does not count', async () => {
+  const fake = google('f', 'f@a-y.org.il', { role: 'Admin', staff: 'true' });
+  await assertFails(setDoc(doc(fake, 'shelters/a'), { name: 'x' }));
+  await assertFails(getDoc(doc(fake, 'places/office')));
+});
+
+test('signing everyone out: tokens from before minAuthTime drop to level 0', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'meta/security'), { minAuthTime: NOW + 10 });
+  });
+  await assertFails(getDoc(doc(student(), 'rooms/36')));
+  await assertSucceeds(getDoc(doc(student(), 'public_rooms/36')));
 });

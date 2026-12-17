@@ -1,7 +1,7 @@
 {
   "name": "aloney-navigation-firestore-tests",
   "private": true,
-  "description": "Security rules tests (T06, NFR-10): read for everyone, write for staff only",
+  "description": "Security rules tests: the access levels of docs/security.md",
   "scripts": {
     "test": "firebase emulators:exec --only firestore --project demo-aloney-navigation --config ../firebase.json \"node --test rules.test.mjs\"",
     "test:upload": "firebase emulators:exec --only firestore --project demo-aloney-navigation --config ../firebase.json \"cd ../campus-data && python -m unittest tests.test_upload -v\""

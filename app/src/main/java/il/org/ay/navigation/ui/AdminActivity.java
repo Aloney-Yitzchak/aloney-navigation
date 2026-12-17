@@ -80,7 +80,14 @@ public class AdminActivity extends BaseActivity {
         // T24b: Google, when the Firebase config has it (not in the CI placeholder)
         boolean google = auth.canSignInWithGoogle(this);
         findViewById(R.id.admin_google).setVisibility(google ? View.VISIBLE : View.GONE);
-        findViewById(R.id.admin_or).setVisibility(google ? View.VISIBLE : View.GONE);
+        // Access levels (docs/security.md): the rules accept only Google sign-in with a school
+        // account, so with Google available the email/password form is hidden. It stays for
+        // the CI placeholder config, which has no Google client (the emulator tests use it).
+        findViewById(R.id.admin_or).setVisibility(View.GONE);
+        int passwordForm = google ? View.GONE : View.VISIBLE;
+        findViewById(R.id.admin_email_layout).setVisibility(passwordForm);
+        findViewById(R.id.admin_password_layout).setVisibility(passwordForm);
+        loginButton.setVisibility(passwordForm);
         findViewById(R.id.admin_google).setOnClickListener(v -> signInWithGoogle());
         password.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_NULL) {
@@ -116,6 +123,8 @@ public class AdminActivity extends BaseActivity {
         auth.checkStaff(result -> {
             if (result == AuthManager.Result.STAFF) {
                 showRooms();
+            } else if (result == AuthManager.Result.SCHOOL) {
+                showSchoolAccount();
             }
         });
     }
@@ -194,7 +203,15 @@ public class AdminActivity extends BaseActivity {
             button.setEnabled(true);
             switch (result) {
                 case STAFF:
+                    repo.resync(ignored -> { });   // the names come with the school account
                     showRooms();
+                    break;
+                case SCHOOL:
+                    repo.resync(ignored -> { });
+                    showSchoolAccount();
+                    break;
+                case NOT_SCHOOL:
+                    showLoginError(R.string.admin_error_not_school);
                     break;
                 case CANCELLED:
                     break;
@@ -219,6 +236,31 @@ public class AdminActivity extends BaseActivity {
         return mail == null ? "" : mail;
     }
 
+    /**
+     * A school account without staff access: it stays signed in, so the app shows the room
+     * names (level 1). The Google button becomes "sign out".
+     */
+    private void showSchoolAccount() {
+        showLogin();
+        String mail = auth.email();
+        loginError.setText(getString(R.string.admin_school_signed_in, mail == null ? "" : mail));
+        loginError.setVisibility(View.VISIBLE);
+        MaterialButton google = findViewById(R.id.admin_google);
+        google.setText(R.string.admin_logout_school);
+        google.setOnClickListener(v -> signOut());
+    }
+
+    /** Signing out forgets the room names on the phone (docs/security.md). */
+    private void signOut() {
+        auth.signOut();
+        repo.forgetNamesAndResync(ignored -> { });
+        MaterialButton google = findViewById(R.id.admin_google);
+        google.setText(R.string.admin_google);
+        google.setOnClickListener(v -> signInWithGoogle());
+        loginError.setVisibility(View.GONE);
+        showLogin();
+    }
+
     private void showLoginError(@StringRes int message) {
         loginError.setText(message);
         loginError.setVisibility(View.VISIBLE);
@@ -237,8 +279,7 @@ public class AdminActivity extends BaseActivity {
         toolbar.inflateMenu(R.menu.admin_bar);
         toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.action_logout) {
-                auth.signOut();
-                showLogin();
+                signOut();
                 return true;
             }
             return false;

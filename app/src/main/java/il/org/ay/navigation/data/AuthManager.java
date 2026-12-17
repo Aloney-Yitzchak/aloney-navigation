@@ -20,6 +20,13 @@ public abstract class AuthManager {
         STAFF,
         /** Signed in without the claim, or not signed in at all. */
         NOT_STAFF,
+        /**
+         * Signed in with a school account (@a-y.org.il) that is not staff: stays signed in,
+         * because it may read the room names (level 1, docs/security.md).
+         */
+        SCHOOL,
+        /** Not a school account: signed out again. */
+        NOT_SCHOOL,
         /** Wrong email or password, or no such account. */
         WRONG_CREDENTIALS,
         /** Too many wrong tries: Firebase blocks the account for a while. */
@@ -88,4 +95,9 @@ public abstract class AuthManager {
     public abstract String email();
 
     public abstract void signOut();
+
+    /** Whether any account is signed in on this phone (staff or not). */
+    public boolean isSignedIn() {
+        return email() != null;
+    }
 }
