@@ -4,17 +4,17 @@ import assert from 'node:assert/strict';
 import { levelOf, toFeature } from '../js/school.js';
 import { placesFromGeoJSON } from '../js/nav.js';
 
-test('levels follow the role claim, for school accounts only', () => {
-  assert.equal(levelOf('s@a-y.org.il', {}), 1);
-  assert.equal(levelOf('S@A-Y.ORG.IL', {}), 1);
-  assert.equal(levelOf('t@a-y.org.il', { role: 'teacher' }), 2);
-  assert.equal(levelOf('t@a-y.org.il', { staff: true }), 2);
-  assert.equal(levelOf('m@a-y.org.il', { role: 'management' }), 3);
-  assert.equal(levelOf('a@a-y.org.il', { role: 'admin' }), 4);
-  assert.equal(levelOf('x@gmail.com', { role: 'admin' }), 0);
-  assert.equal(levelOf('x@a-y.org.il.evil.com', {}), 0);
-  assert.equal(levelOf(null, {}), 0);
-  assert.equal(levelOf('t@a-y.org.il', { role: 'Admin', staff: 'true' }), 1);
+test('levels follow the roles list, for school accounts only', () => {
+  assert.equal(levelOf('s@a-y.org.il', null), 1);
+  assert.equal(levelOf('S@A-Y.ORG.IL'), 1);
+  assert.equal(levelOf('t@a-y.org.il', 'teacher'), 2);
+  assert.equal(levelOf('m@a-y.org.il', 'management'), 3);
+  assert.equal(levelOf('a@a-y.org.il', 'admin'), 4);
+  assert.equal(levelOf('x@gmail.com', 'admin'), 0);
+  assert.equal(levelOf('x@a-y.org.il.evil.com'), 0);
+  assert.equal(levelOf(null), 0);
+  assert.equal(levelOf('t@a-y.org.il', 'Admin'), 1);
+  assert.equal(levelOf('t@a-y.org.il', 'toString'), 1);
 });
 
 test('a place from Firestore reads like one from the old places file', () => {

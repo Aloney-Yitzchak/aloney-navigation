@@ -61,7 +61,7 @@ const ui = {
   arrived: $('arrived'), arrivedName: $('arrived-name'), arrivedOk: $('arrived-ok'),
   destInfo: $('dest-info'), destPhoto: $('dest-photo'),
   sos: $('sos'), alarm: $('alarm'), alarmBody: $('alarm-body'), alarmClose: $('alarm-close'),
-  langSelect: $('lang-select'), langCode: $('lang-code'), account: $('account'),
+  langSelect: $('lang-select'), langCode: $('lang-code'), account: $('account'), manage: $('manage'),
 };
 
 // The kinds of places, as on the other teacher's map (data/places.geojson, field t).
@@ -363,6 +363,7 @@ async function applySchoolLayer(level) {
 function showAccount() {
   ui.account.hidden = !signInAvailable();
   document.body.classList.toggle('signed-in', account !== null);
+  ui.manage.hidden = !(account && account.level >= 2);
   const label = account ? t('signOut', account.email) : t('signIn');
   ui.account.setAttribute('aria-label', label);
   ui.account.title = label;

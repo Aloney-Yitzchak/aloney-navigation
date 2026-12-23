@@ -24,7 +24,7 @@ class FirebaseAuthManager extends AuthManager {
     @Override
     public void signIn(@NonNull String email, @NonNull String password, @NonNull Callback callback) {
         auth.signInWithEmailAndPassword(email.trim(), password)
-                // a fresh token: a claim given a minute ago counts right away
+                // then read the level from the roles list (readClaim)
                 .addOnSuccessListener(r -> readClaim(true, callback))
                 .addOnFailureListener(e -> callback.onResult(toResult(e)));
     }
@@ -44,15 +44,21 @@ class FirebaseAuthManager extends AuthManager {
             callback.onResult(Result.NOT_STAFF);
             return;
         }
-        user.getIdToken(fresh)
-                .addOnSuccessListener(token -> {
-                    lastEmail = user.getEmail();
-                    callback.onResult(levelOf(user.getEmail(), token.getClaims()));
-                    if (!isSchool(user.getEmail())) {
-                        auth.signOut();
-                    }
-                })
-                .addOnFailureListener(e -> callback.onResult(toResult(e)));
+        String email = user.getEmail();
+        lastEmail = email;
+        if (!isSchool(email)) {
+            auth.signOut();
+            callback.onResult(Result.NOT_SCHOOL);
+            return;
+        }
+        // The level comes from the roles list, roles/{email} (docs/security.md). Without a
+        // network the role is unknown, so the account counts as a student until it can check.
+        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection("roles").document(email.toLowerCase(java.util.Locale.ROOT))
+                .get()
+                .addOnSuccessListener(doc -> callback.onResult(
+                        levelOf(email, doc.exists() ? doc.getString("role") : null)))
+                .addOnFailureListener(e -> callback.onResult(levelOf(email, null)));
     }
 
     // ------------------------------------------------------------ T24b: Google
@@ -119,7 +125,7 @@ class FirebaseAuthManager extends AuthManager {
                 });
     }
 
-    /** Roles that may edit rooms (set_role.py), and the older staff claim. */
+    /** Roles in the roles list that may edit rooms (web/admin.html, set_role.py). */
     static final java.util.Set<String> STAFF_ROLES =
             new java.util.HashSet<>(java.util.Arrays.asList("teacher", "management", "admin"));
 
@@ -130,13 +136,13 @@ class FirebaseAuthManager extends AuthManager {
     /**
      * Access levels (docs/security.md): staff edits rooms; any other school account stays
      * signed in and reads the room names; anyone else is signed out. Display only: the
-     * Firestore rules check the same claims on every read and write.
+     * Firestore rules read the same roles list on every read and write.
      */
-    static Result levelOf(@Nullable String email, @NonNull java.util.Map<String, Object> claims) {
+    static Result levelOf(@Nullable String email, @Nullable String role) {
         if (!isSchool(email)) {
             return Result.NOT_SCHOOL;
         }
-        if (Boolean.TRUE.equals(claims.get("staff")) || STAFF_ROLES.contains(claims.get("role"))) {
+        if (role != null && STAFF_ROLES.contains(role)) {
             return Result.STAFF;
         }
         return Result.SCHOOL;

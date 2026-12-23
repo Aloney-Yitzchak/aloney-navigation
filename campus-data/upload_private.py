@@ -15,6 +15,7 @@ for nodes, edges, public_rooms and rooms; 3. this script.
 
     python upload_private.py --folder ~/campus-private --deploy-rules --dry-run
     python upload_private.py --folder ~/campus-private --deploy-rules
+    python upload_private.py --rules-only          # only the rules, after a change to firestore.rules
 
 Credentials: Application Default Credentials (Cloud Shell, or gcloud auth application-default
 login). No key files. Written with Claude (AI).
@@ -153,7 +154,11 @@ def main(argv=None):
     p.add_argument("--folder", default=os.environ.get("CAMPUS_DATA_DIR"))
     p.add_argument("--deploy-rules", action="store_true", help="לפרסם קודם את firestore.rules")
     p.add_argument("--dry-run", action="store_true", help="בדיקה בלי לכתוב")
+    p.add_argument("--rules-only", action="store_true", help="לפרסם רק את firestore.rules, בלי נתונים")
     args = p.parse_args(argv)
+    if args.rules_only:
+        deploy_rules(args.dry_run)
+        return 0
     if not args.folder:
         p.error("צריך --folder או CAMPUS_DATA_DIR (התיקייה הפרטית)")
 

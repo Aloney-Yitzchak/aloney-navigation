@@ -168,6 +168,7 @@ dialog button { margin-top: 12px; width: 100%; }
 
 /* The language button: the short name of the language, with the phone's own list over it. */
 #account { --row: 4; }
+#manage { --row: 5; }
 body.signed-in #account { background: var(--primary); }
 body.signed-in #account svg { fill: #fff; }
 #lang { --row: 3; font: 600 15px/1 system-ui, sans-serif; color: var(--on-surface-icon); cursor: pointer; }

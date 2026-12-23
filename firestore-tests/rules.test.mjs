@@ -7,7 +7,7 @@ import {
   initializeTestEnvironment, assertSucceeds, assertFails,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs,
 } from 'firebase/firestore';
 
 let env;
@@ -36,6 +36,9 @@ beforeEach(async () => {
     await setDoc(doc(db, 'alarmPlan/shelter'), { classes: { ז1: 'מקלט א' } });
     await setDoc(doc(db, 'alarmPlan/firstStop'), { classes: { ז1: 'ז2' } });
     await setDoc(doc(db, 'photos/p1'), { data: 'x' });
+    await setDoc(doc(db, 'roles/teacher@a-y.org.il'), { role: 'teacher', source: 'manual' });
+    await setDoc(doc(db, 'roles/manager@a-y.org.il'), { role: 'management', source: 'manual' });
+    await setDoc(doc(db, 'roles/admin@a-y.org.il'), { role: 'admin', source: 'manual' });
   });
 });
 
@@ -46,10 +49,10 @@ const google = (uid, email, extra = {}) => env.authenticatedContext(uid, {
 const anonymous = () => env.unauthenticatedContext().firestore();
 const gmail = () => google('g', 'someone@gmail.com');
 const student = () => google('s', 'student@a-y.org.il');
-const teacher = () => google('t', 'teacher@a-y.org.il', { role: 'teacher' });
-const oldStaff = () => google('o', 'staff@a-y.org.il', { staff: true });
-const manager = () => google('m', 'manager@a-y.org.il', { role: 'management' });
-const admin = () => google('a', 'admin@a-y.org.il', { role: 'admin' });
+// Levels come from the roles list (roles/{email}), seeded above
+const teacher = () => google('t', 'teacher@a-y.org.il');
+const manager = () => google('m', 'manager@a-y.org.il');
+const admin = () => google('a', 'admin@a-y.org.il');
 
 test('level 0: anyone reads the map and room numbers, nothing else', async () => {
   for (const db of [anonymous(), gmail()]) {
@@ -92,8 +95,8 @@ test('a places query must ask only for its own level', async () => {
   await assertFails(getDocs(collection(db, 'places')));
 });
 
-test('level 2 (teacher, or the older staff claim): offices, photos, edits rooms', async () => {
-  for (const db of [teacher(), oldStaff()]) {
+test('level 2 (teacher): offices, photos, edits rooms', async () => {
+  for (const db of [teacher()]) {
     await assertSucceeds(getDoc(doc(db, 'places/office')));
     await assertFails(getDoc(doc(db, 'places/gate')));
     await assertSucceeds(getDoc(doc(db, 'photos/p1')));
@@ -102,6 +105,19 @@ test('level 2 (teacher, or the older staff claim): offices, photos, edits rooms'
     await assertFails(setDoc(doc(db, 'shelters/a'), { name: 'x' }));
     await assertFails(setDoc(doc(db, 'meta/security'), { minAuthTime: 0 }));
   }
+});
+
+test('places: edited and deleted up to the editor\'s own level only', async () => {
+  const t = teacher();
+  await assertSucceeds(setDoc(doc(t, 'places/new'), { name: 'x', minLevel: 2 }));
+  await assertSucceeds(updateDoc(doc(t, 'places/new'), { name: 'y' }));
+  await assertSucceeds(deleteDoc(doc(t, 'places/new')));
+  await assertFails(updateDoc(doc(t, 'places/gate'), { name: 'y' }));
+  await assertFails(deleteDoc(doc(t, 'places/gate')));
+  await assertFails(updateDoc(doc(t, 'places/office'), { minLevel: 3 }));
+  await assertFails(setDoc(doc(t, 'places/bad'), { name: 'x', minLevel: 0 }));
+  await assertFails(deleteDoc(doc(student(), 'places/dining')));
+  await assertSucceeds(deleteDoc(doc(manager(), 'places/gate')));
 });
 
 test('level 3 (management): gates, residential and the first-stop order; no safety edits', async () => {
@@ -118,10 +134,39 @@ test('level 4 (admin): edits shelters, the siren plan and the sign-out time', as
   await assertSucceeds(setDoc(doc(db, 'meta/security'), { minAuthTime: 0 }));
 });
 
-test('a role that is only similar does not count', async () => {
-  const fake = google('f', 'f@a-y.org.il', { role: 'Admin', staff: 'true' });
-  await assertFails(setDoc(doc(fake, 'shelters/a'), { name: 'x' }));
-  await assertFails(getDoc(doc(fake, 'places/office')));
+test('a role claim on the token does not count; only the roles list does', async () => {
+  const claimOnly = google('f', 'f@a-y.org.il', { role: 'admin', staff: true });
+  await assertFails(setDoc(doc(claimOnly, 'shelters/a'), { name: 'x' }));
+  await assertFails(getDoc(doc(claimOnly, 'places/office')));
+});
+
+test('the roles list: own entry readable, the list managed by admins only', async () => {
+  await assertSucceeds(getDoc(doc(teacher(), 'roles/teacher@a-y.org.il')));
+  await assertFails(getDoc(doc(teacher(), 'roles/admin@a-y.org.il')));
+  await assertFails(getDoc(doc(anonymous(), 'roles/teacher@a-y.org.il')));
+  await assertFails(setDoc(doc(teacher(), 'roles/teacher@a-y.org.il'), { role: 'admin' }));
+  await assertFails(setDoc(doc(manager(), 'roles/new@a-y.org.il'), { role: 'teacher' }));
+
+  const db = admin();
+  await assertSucceeds(getDoc(doc(db, 'roles/teacher@a-y.org.il')));
+  await assertSucceeds(setDoc(doc(db, 'roles/new@a-y.org.il'), { role: 'teacher', source: 'manual' }));
+  await assertSucceeds(updateDoc(doc(db, 'roles/new@a-y.org.il'), { role: 'management' }));
+  await assertSucceeds(deleteDoc(doc(db, 'roles/new@a-y.org.il')));
+  // only school accounts, lower case, and known roles
+  await assertFails(setDoc(doc(db, 'roles/x@gmail.com'), { role: 'teacher' }));
+  await assertFails(setDoc(doc(db, 'roles/New@a-y.org.il'), { role: 'teacher' }));
+  await assertFails(setDoc(doc(db, 'roles/y@a-y.org.il'), { role: 'owner' }));
+  // no locking yourself out
+  await assertFails(deleteDoc(doc(db, 'roles/admin@a-y.org.il')));
+  await assertFails(updateDoc(doc(db, 'roles/admin@a-y.org.il'), { role: 'teacher' }));
+});
+
+test('a role takes effect, and ends, as soon as the list changes', async () => {
+  await assertFails(getDoc(doc(student(), 'places/office')));
+  await setDoc(doc(admin(), 'roles/student@a-y.org.il'), { role: 'teacher', source: 'manual' });
+  await assertSucceeds(getDoc(doc(student(), 'places/office')));
+  await deleteDoc(doc(admin(), 'roles/student@a-y.org.il'));
+  await assertFails(getDoc(doc(student(), 'places/office')));
 });
 
 test('signing everyone out: tokens from before minAuthTime drop to level 0', async () => {
