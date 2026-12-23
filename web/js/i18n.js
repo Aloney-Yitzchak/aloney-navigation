@@ -18,6 +18,7 @@ const RTL = ['he', 'ar'];
 
 const STRINGS = {
   he: {
+    manage: 'ניהול',
     signIn: 'כניסה עם חשבון בית הספר',
     signOut: (email) => `יציאה מהחשבון (${email})`,
     signedIn: (email) => `מחובר עם ${email}`,
@@ -89,6 +90,7 @@ const STRINGS = {
     loadFailed: 'לא הצלחנו לטעון את מפת הכפר. בדקו את החיבור ונסו לרענן.',
   },
   en: {
+    manage: 'Manage',
     signIn: 'Sign in with a school account',
     signOut: (email) => `Sign out (${email})`,
     signedIn: (email) => `Signed in as ${email}`,
@@ -160,6 +162,7 @@ const STRINGS = {
     loadFailed: 'Could not load the village map. Check your connection and refresh.',
   },
   ru: {
+    manage: 'Управление',
     signIn: 'Войти со школьной учётной записью',
     signOut: (email) => `Выйти (${email})`,
     signedIn: (email) => `Вы вошли как ${email}`,
@@ -231,6 +234,7 @@ const STRINGS = {
     loadFailed: 'Не удалось загрузить карту деревни. Проверьте соединение и обновите страницу.',
   },
   am: {
+    manage: 'አስተዳደር',
     signIn: 'በትምህርት ቤት መለያ ይግቡ',
     signOut: (email) => `ውጣ (${email})`,
     signedIn: (email) => `በ${email} ገብተዋል`,
@@ -302,6 +306,7 @@ const STRINGS = {
     loadFailed: 'የመንደሩን ካርታ መጫን አልተቻለም። ግንኙነትዎን ያረጋግጡና ገጹን ያድሱ።',
   },
   ar: {
+    manage: 'الإدارة',
     signIn: 'تسجيل الدخول بحساب المدرسة',
     signOut: (email) => `تسجيل الخروج (${email})`,
     signedIn: (email) => `تم تسجيل الدخول باسم ${email}`,

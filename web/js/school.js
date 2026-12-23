@@ -14,15 +14,15 @@ import { firebaseConfig } from './firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2';
 export const SCHOOL_DOMAIN = 'a-y.org.il';
-const STAFF_ROLES = ['teacher', 'management', 'admin'];
+const LEVELS = { teacher: 2, management: 3, admin: 4 };
 
-/** 0 public, 1 student, 2 teacher, 3 management, 4 admin; the same rule as firestore.rules. */
-export function levelOf(email, claims = {}) {
+/**
+ * 0 public, 1 student, 2 teacher, 3 management, 4 admin; the same rule as firestore.rules.
+ * role is the account's entry in the roles list (roles/{email}), or null when it has none.
+ */
+export function levelOf(email, role = null) {
   if (typeof email !== 'string' || !email.toLowerCase().endsWith(`@${SCHOOL_DOMAIN}`)) return 0;
-  if (claims.role === 'admin') return 4;
-  if (claims.role === 'management') return 3;
-  if (claims.role === 'teacher' || claims.staff === true) return 2;
-  return 1;
+  return Object.hasOwn(LEVELS, role) ? LEVELS[role] : 1;
 }
 
 /** Whether this copy of the page has a Firebase config, so it can offer sign-in. */
@@ -49,8 +49,7 @@ export async function watchAccount(onChange) {
   const { auth, A } = await sdk();
   A.onAuthStateChanged(auth, async (user) => {
     if (!user) { onChange(null); return; }
-    const token = await user.getIdTokenResult();
-    const level = levelOf(user.email, token.claims);
+    const level = levelOf(user.email, await roleOf(user.email));
     if (level === 0) {
       await A.signOut(auth);
       onChange({ error: 'notSchool' });
@@ -58,6 +57,24 @@ export async function watchAccount(onChange) {
     }
     onChange({ email: user.email, level });
   });
+}
+
+/** The account's role from the roles list; null when it has none (a student). */
+async function roleOf(email) {
+  const { db, F } = await sdk();
+  try {
+    const d = await F.getDoc(F.doc(db, 'roles', String(email).toLowerCase()));
+    return d.exists() ? d.data().role : null;
+  } catch (e) {
+    console.info('roles list not readable', e.code);
+    return null;
+  }
+}
+
+/** For the management page: the Firestore handles and the signed-in account. */
+export async function firestore() {
+  const { db, F, auth } = await sdk();
+  return { db, F, user: auth.currentUser };
 }
 
 export async function signIn() {

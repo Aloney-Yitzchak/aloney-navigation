@@ -3,10 +3,13 @@ rules_version = '2';
 // Access levels (docs/security.md), agreed with the village security officer, Dec 2026.
 //   0 public      no sign-in: map, paths, room numbers
 //   1 student     any verified @a-y.org.il Google account
-//   2 teacher     role claim 'teacher' (or the older staff claim)
-//   3 management  role claim 'management'
-//   4 admin       role claim 'admin': the only level that changes shelters, the siren plan and roles
-// Roles are set with campus-data/set_role.py. Source of truth: this file in the GitHub repo.
+//   2 teacher     roles/{email}.role == 'teacher'
+//   3 management  roles/{email}.role == 'management'
+//   4 admin       roles/{email}.role == 'admin': the only level that changes shelters, the
+//                 siren plan and the roles list
+// The roles list is edited on the web management page (web/admin.html) or with
+// campus-data/set_role.py. TODO (#94): fill it from the school's Google groups.
+// Source of truth: this file in the GitHub repo.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -22,13 +25,20 @@ service cloud.firestore {
       let sec = /databases/$(database)/documents/meta/security;
       return !exists(sec) || request.auth.token.auth_time > get(sec).data.minAuthTime;
     }
+    function email() {
+      return request.auth.token.email.lower();
+    }
+    function roleDoc() {
+      return /databases/$(database)/documents/roles/$(email());
+    }
+    function role() {
+      return exists(roleDoc()) ? get(roleDoc()).data.role : '';
+    }
     function level() {
-      let role = request.auth == null ? '' : request.auth.token.get('role', '');
-      let staff = request.auth == null ? false : request.auth.token.get('staff', false);
       return !school() ? 0
-        : role == 'admin'      ? 4
-        : role == 'management' ? 3
-        : (role == 'teacher' || staff == true) ? 2
+        : role() == 'admin'      ? 4
+        : role() == 'management' ? 3
+        : role() == 'teacher'    ? 2
         : 1;
     }
 
@@ -46,9 +56,12 @@ service cloud.firestore {
     // ---- Places carry their own level. Clients query with where('minLevel', '<=', myLevel).
     match /places/{id} {
       allow read:  if level() >= resource.data.minLevel;
-      allow write: if level() >= 2
-                   && level() >= request.resource.data.minLevel
-                   && (resource == null || level() >= resource.data.minLevel);
+      allow create: if level() >= 2 && request.resource.data.minLevel in [1, 2, 3]
+                    && level() >= request.resource.data.minLevel;
+      allow update: if level() >= 2 && request.resource.data.minLevel in [1, 2, 3]
+                    && level() >= request.resource.data.minLevel
+                    && level() >= resource.data.minLevel;
+      allow delete: if level() >= 2 && level() >= resource.data.minLevel;
     }
 
     // ---- Level 2+: photos and the photo tasks of the staff app
@@ -62,6 +75,18 @@ service cloud.firestore {
       allow write: if level() >= 4;
     }
     match /audit/{id}        { allow read: if level() >= 4; allow create: if level() >= 2; }
+
+    // ---- The roles list: everyone signed in reads their own entry; admins manage the list.
+    // An admin cannot remove or lower their own entry, so the list always keeps an admin.
+    match /roles/{mail} {
+      allow read: if (school() && mail == email()) || level() >= 4;
+      allow create, update: if level() >= 4
+                            && mail == mail.lower()
+                            && mail.matches('^[^@]+@a-y[.]org[.]il$')
+                            && request.resource.data.role in ['teacher', 'management', 'admin']
+                            && (mail != email() || request.resource.data.role == 'admin');
+      allow delete: if level() >= 4 && mail != email();
+    }
 
     // Anything else is closed.
   }
