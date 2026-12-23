@@ -47,11 +47,9 @@ class FirebaseAuthManager extends AuthManager {
         user.getIdToken(fresh)
                 .addOnSuccessListener(token -> {
                     lastEmail = user.getEmail();
-                    if (Boolean.TRUE.equals(token.getClaims().get("staff"))) {
-                        callback.onResult(Result.STAFF);
-                    } else {
+                    callback.onResult(levelOf(user.getEmail(), token.getClaims()));
+                    if (!isSchool(user.getEmail())) {
                         auth.signOut();
-                        callback.onResult(Result.NOT_STAFF);
                     }
                 })
                 .addOnFailureListener(e -> callback.onResult(toResult(e)));
@@ -119,6 +117,29 @@ class FirebaseAuthManager extends AuthManager {
                                 ? Result.CANCELLED : Result.FAILED);
                     }
                 });
+    }
+
+    /** Roles that may edit rooms (set_role.py), and the older staff claim. */
+    static final java.util.Set<String> STAFF_ROLES =
+            new java.util.HashSet<>(java.util.Arrays.asList("teacher", "management", "admin"));
+
+    static boolean isSchool(@Nullable String email) {
+        return email != null && email.toLowerCase(java.util.Locale.ROOT).endsWith("@" + SCHOOL_DOMAIN);
+    }
+
+    /**
+     * Access levels (docs/security.md): staff edits rooms; any other school account stays
+     * signed in and reads the room names; anyone else is signed out. Display only: the
+     * Firestore rules check the same claims on every read and write.
+     */
+    static Result levelOf(@Nullable String email, @NonNull java.util.Map<String, Object> claims) {
+        if (!isSchool(email)) {
+            return Result.NOT_SCHOOL;
+        }
+        if (Boolean.TRUE.equals(claims.get("staff")) || STAFF_ROLES.contains(claims.get("role"))) {
+            return Result.STAFF;
+        }
+        return Result.SCHOOL;
     }
 
     static Result toResult(Exception e) {

@@ -1,14 +1,68 @@
 rules_version = '2';
 
-// Campus data (SDD 8.2, NFR-10): everyone can read, only staff can write.
-// "staff" is a custom claim set with campus-data/set_staff_claim.py.
-// Source of truth: firestore.rules in the GitHub repo.
+// Access levels (docs/security.md), agreed with the village security officer, Dec 2026.
+//   0 public      no sign-in: map, paths, room numbers
+//   1 student     any verified @a-y.org.il Google account
+//   2 teacher     role claim 'teacher' (or the older staff claim)
+//   3 management  role claim 'management'
+//   4 admin       role claim 'admin': the only level that changes shelters, the siren plan and roles
+// Roles are set with campus-data/set_role.py. Source of truth: this file in the GitHub repo.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{collection}/{doc} {
-      allow read: if true;
-      allow write: if request.auth != null
-                   && request.auth.token.staff == true;
+
+    function school() {
+      return request.auth != null
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com'
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '').matches('^[^@]+@a-y[.]org[.]il$')
+        && notSignedOutByAdmin();
     }
+    // meta/security.minAuthTime signs everyone out at once (start of year, or an incident).
+    function notSignedOutByAdmin() {
+      let sec = /databases/$(database)/documents/meta/security;
+      return !exists(sec) || request.auth.token.auth_time > get(sec).data.minAuthTime;
+    }
+    function level() {
+      let role = request.auth == null ? '' : request.auth.token.get('role', '');
+      let staff = request.auth == null ? false : request.auth.token.get('staff', false);
+      return !school() ? 0
+        : role == 'admin'      ? 4
+        : role == 'management' ? 3
+        : (role == 'teacher' || staff == true) ? 2
+        : 1;
+    }
+
+    // ---- Level 0: public layer
+    match /public_rooms/{id} { allow read: if true; allow write: if level() >= 2; }
+    match /nodes/{id}        { allow read: if true; allow write: if level() >= 2; }
+    match /edges/{id}        { allow read: if true; allow write: if level() >= 2; }
+    match /meta/{id}         { allow read: if true; allow write: if level() >= 2 && id != 'security'
+                                                              || level() >= 4; }
+
+    // ---- Level 1+: room names and roles, place names in other languages
+    match /rooms/{id}        { allow read: if level() >= 1; allow write: if level() >= 2; }
+    match /placeNames/{id}   { allow read: if level() >= 1; allow write: if level() >= 2; }
+
+    // ---- Places carry their own level. Clients query with where('minLevel', '<=', myLevel).
+    match /places/{id} {
+      allow read:  if level() >= resource.data.minLevel;
+      allow write: if level() >= 2
+                   && level() >= request.resource.data.minLevel
+                   && (resource == null || level() >= resource.data.minLevel);
+    }
+
+    // ---- Level 2+: photos and the photo tasks of the staff app
+    match /photos/{id}       { allow read: if level() >= 2; allow write: if level() >= 2; }
+    match /photoTasks/{id}   { allow read, write: if level() >= 2; }
+
+    // ---- Safety layer: written by admins only
+    match /shelters/{id}     { allow read: if level() >= 1; allow write: if level() >= 4; }
+    match /alarmPlan/{id} {
+      allow read:  if level() >= (id == 'firstStop' ? 3 : 1);
+      allow write: if level() >= 4;
+    }
+    match /audit/{id}        { allow read: if level() >= 4; allow create: if level() >= 2; }
+
+    // Anything else is closed.
   }
 }

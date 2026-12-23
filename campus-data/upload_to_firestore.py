@@ -29,7 +29,7 @@ import campus
 
 PROJECT_ID = "aloney-navigation"
 BATCH_SIZE = 400  # Firestore allows up to 500 writes per batch
-COLLECTIONS = ("nodes", "edges", "rooms")
+COLLECTIONS = ("nodes", "edges", "public_rooms", "rooms")
 
 
 def build_documents(data):
@@ -38,6 +38,7 @@ def build_documents(data):
     docs = {
         "nodes": {str(n.id): {"lat": n.lat, "lng": n.lng} for n in data.nodes},
         "edges": {},
+        "public_rooms": {},
         "rooms": {},
     }
     for i, e in enumerate(data.edges, start=1):
@@ -45,6 +46,8 @@ def build_documents(data):
         length = round(campus.distance_m(a.lat, a.lng, b.lat, b.lng), 1)
         docs["edges"][str(i)] = {"fromId": e.from_id, "toId": e.to_id, "length": length}
     for r in data.rooms:
+        # public layer (docs/security.md): the number and its entrance, nothing else
+        docs["public_rooms"][r.number] = {"entranceNodeId": r.entrance_node_id}
         docs["rooms"][r.number] = {
             "name": r.name or None,
             "owner": r.owner or None,
@@ -128,6 +131,12 @@ def main(argv=None):
 
     docs = build_documents(data)
     collections = args.only or list(COLLECTIONS)
+    # The repo's rooms.csv has numbers only (docs/security.md). Uploading it to "rooms" would
+    # wipe the names that live only in Firestore, so names come from the private folder.
+    if "rooms" in collections and not any(r.name for r in data.rooms):
+        collections = [c for c in collections if c != "rooms"]
+        print("rooms: בתיקייה אין שמות חדרים (המאגר הציבורי) — האוסף rooms לא ייכתב. "
+              "לשמות: --folder עם התיקייה הפרטית")
     db = connect()
     plan = plan_changes(db, docs, collections)
     for name in collections:

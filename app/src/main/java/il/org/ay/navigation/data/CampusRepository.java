@@ -112,6 +112,31 @@ public class CampusRepository {
         return prefs.getLong(KEY_VERSION, 0);
     }
 
+    /**
+     * After signing in or out: downloads the campus again even if the version did not change,
+     * because what an account may read depends on its level (docs/security.md).
+     */
+    public void resync(@NonNull Listener<SyncResult> listener) {
+        prefs.edit().putLong(KEY_VERSION, 0).apply();
+        sync(listener);
+    }
+
+    /**
+     * Signing out: forgets the room names and roles right away, also without a network,
+     * then downloads the public layer again.
+     */
+    public void forgetNamesAndResync(@NonNull Listener<SyncResult> listener) {
+        io.execute(() -> {
+            db.roomDao().forgetNames();
+            main.execute(() -> {
+                for (Runnable r : changeListeners) {
+                    r.run();
+                }
+                resync(listener);
+            });
+        });
+    }
+
     /** Brings Room up to date with Firestore if the cloud version is newer. */
     public void sync(@NonNull Listener<SyncResult> listener) {
         remote.fetchVersion(new CampusRemote.Callback<Long>() {
